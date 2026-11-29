@@ -1,0 +1,24 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: krane <chris@krane.dev>
+Date: Sun, 29 Nov 2026 15:42:07 +0100
+Subject: [PATCH] lock: scale the blur radius by monitor scale so every screen
+ blurs alike
+
+The blur radius counts physical pixels, so a scale 1 screen blurred harder than a scale 1.5 one. The radius is now relative to the highest-scale screen.
+---
+ dots/.config/quickshell/ii/modules/ii/background/Background.qml | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/dots/.config/quickshell/ii/modules/ii/background/Background.qml b/dots/.config/quickshell/ii/modules/ii/background/Background.qml
+index fabb876e..83c3f516 100644
+--- a/dots/.config/quickshell/ii/modules/ii/background/Background.qml
++++ b/dots/.config/quickshell/ii/modules/ii/background/Background.qml
+@@ -213,7 +213,7 @@ Variants {
+                 }
+                 sourceComponent: GaussianBlur {
+                     source: wallpaper
+-                    radius: GlobalStates.screenLocked ? Config.options.lock.blur.radius : 0
++                    radius: GlobalStates.screenLocked ? Config.options.lock.blur.radius * bgRoot.screen.devicePixelRatio / Math.max(...Quickshell.screens.map(s => s.devicePixelRatio)) : 0
+                     samples: radius * 2 + 1
+ 
+                     Rectangle {
