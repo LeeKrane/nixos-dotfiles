@@ -10,7 +10,7 @@ Subject: [PATCH] feat(bar): per-icon popouts for status icons
  .../quickshell/ii/modules/ii/bar/Bar.qml      |   6 +-
  .../ii/modules/ii/bar/BarContent.qml          |  61 ++++-
  .../ii/modules/ii/bar/BarIconPopout.qml       | 211 ++++++++++++++++++
- .../ii/modules/ii/bar/BarPopoutHeader.qml     |  33 +++
+ .../ii/modules/ii/bar/BarPopoutHeader.qml     |  36 +++
  .../ii/modules/ii/bar/BarPopoutIcon.qml       |  60 +++++
  .../ii/modules/ii/bar/ClockWidget.qml         |   1 +
  .../ii/modules/ii/bar/Workspaces.qml          |   1 +
@@ -22,7 +22,7 @@ Subject: [PATCH] feat(bar): per-icon popouts for status icons
  .../ii/verticalBar/VerticalBarContent.qml     |  75 ++++++-
  .../ii/verticalBar/VerticalClockWidget.qml    |   1 +
  .../ii/modules/settings/BarConfig.qml         |   6 +
- 18 files changed, 571 insertions(+), 71 deletions(-)
+ 18 files changed, 574 insertions(+), 71 deletions(-)
  create mode 100644 dots/.config/quickshell/ii/modules/ii/bar/BarIconPopout.qml
  create mode 100644 dots/.config/quickshell/ii/modules/ii/bar/BarPopoutHeader.qml
  create mode 100644 dots/.config/quickshell/ii/modules/ii/bar/BarPopoutIcon.qml
@@ -442,10 +442,10 @@ index 00000000..63286ad8
 +}
 diff --git a/dots/.config/quickshell/ii/modules/ii/bar/BarPopoutHeader.qml b/dots/.config/quickshell/ii/modules/ii/bar/BarPopoutHeader.qml
 new file mode 100644
-index 00000000..d728b252
+index 00000000..b41b9c6b
 --- /dev/null
 +++ b/dots/.config/quickshell/ii/modules/ii/bar/BarPopoutHeader.qml
-@@ -0,0 +1,33 @@
+@@ -0,0 +1,36 @@
 +import qs.services
 +import qs.modules.common
 +import qs.modules.common.widgets
@@ -472,7 +472,10 @@ index 00000000..d728b252
 +    StyledSwitch {
 +        visible: root.showSwitch
 +        checked: root.switchChecked
-+        onClicked: root.switched(!root.switchChecked)
++        onClicked: {
++            root.switched(!root.switchChecked);
++            checked = Qt.binding(() => root.switchChecked);
++        }
 +    }
 +    DialogButton {
 +        buttonText: Translation.tr("Details")
