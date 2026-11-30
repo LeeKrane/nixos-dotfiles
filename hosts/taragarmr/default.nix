@@ -23,6 +23,7 @@
     ./caddy.nix
     ./ntfy.nix
     ./couchdb.nix
+    ./claude-mem.nix
     ./spt.nix
     ./services.nix
     ./backup.nix

@@ -677,6 +677,39 @@
                 ''
             );
 
+        # The real taragarmr config with the claude-mem-hub section forced on (its secrets file may lack it).
+        claude-mem-eval =
+          let
+            inherit (nixpkgs) lib;
+            containers =
+              (self.nixosConfigurations.taragarmr.extendModules {
+                specialArgs.forceClaudeMem = true;
+              }).config.virtualisation.oci-containers.containers;
+            cm = lib.filterAttrs (n: _: lib.hasPrefix "claude-mem-hub" n) containers;
+            hostNet = n: cm.${n}.ports == [ ] && cm.${n}.extraOptions == [ "--network=host" ];
+            hub = cm.claude-mem-hub.environment;
+            stub = cm.claude-mem-hub-stub.environment;
+            failed =
+              lib.optional (
+                lib.attrNames cm != [
+                  "claude-mem-hub"
+                  "claude-mem-hub-postgres"
+                  "claude-mem-hub-stub"
+                ]
+              ) "containers are not hub, postgres and stub"
+              ++ lib.concatMap (n: lib.filter (p: !lib.hasPrefix "127.0.0.1:" p) cm.${n}.ports) (lib.attrNames cm)
+              ++ lib.filter (n: !hostNet n) [
+                "claude-mem-hub"
+                "claude-mem-hub-stub"
+              ]
+              ++ lib.optional (hub.HOST != (import ./lib/wireguard.nix).wg0.hub.ip) "hub HOST is not the wg0 IP"
+              ++ lib.optional (!(hub ? PORT)) "hub PORT is unset"
+              ++ lib.optional (stub.STUB_HOST != "127.0.0.1") "stub does not bind loopback";
+          in
+          lib.throwIf (failed != [ ]) "checks.claude-mem-eval: ${lib.concatStringsSep ", " failed}" (
+            pkgs.runCommand "krane-claude-mem-eval" { } "touch $out"
+          );
+
         ii-settings-writer =
           pkgs.runCommand "ii-settings-writer-tests" { nativeBuildInputs = [ pkgs.python3 ]; }
             ''

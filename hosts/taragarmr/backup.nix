@@ -18,9 +18,17 @@ let
   passwordFile = config.sops.secrets."restic/repo-password".path;
   retention = (import ../../lib/backup-retention.nix).primary;
 
+  claudeMem = hostSecrets.hasSection "claude-mem-hub";
+  claudeMemUnits = map (n: "docker-claude-mem-hub${n}.service") [
+    "-postgres"
+    "-stub"
+    ""
+  ];
+
   prepare = pkgs.writeShellScript "taragarmr-backup-prepare" ''
     set -u
     ${systemctl} stop docker-couchdb.service || true
+    ${lib.optionalString claudeMem "${systemctl} stop ${toString claudeMemUnits} || true"}
 
     rm -rf ${stage}
     install -d -m 0700 ${stage}
@@ -36,6 +44,7 @@ let
   '';
   cleanup = pkgs.writeShellScript "taragarmr-backup-cleanup" ''
     ${systemctl} start docker-couchdb.service || true
+    ${lib.optionalString claudeMem "${systemctl} start ${toString claudeMemUnits} || true"}
     rm -rf ${stage}
   '';
 in
@@ -57,7 +66,8 @@ in
         "/srv/couchdb"
         "${home}/spt-server"
         stage
-      ];
+      ]
+      ++ lib.optionals claudeMem [ "/srv/claude-mem-hub" ];
       exclude = [
         "${home}/spt-server/_download"
         "${home}/spt-server/smoketest.*"

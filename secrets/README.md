@@ -26,7 +26,12 @@ Keys read by modules:
 | `ntfy/server-env` | `hosts/taragarmr/ntfy.nix`; taragarmr only | `root:0400` |
 | `ntfy/read-token` | `modules/nixos/desktop/server-upgrade-notify.nix`; the three desktop files | `krane:0400` |
 | `couchdb/env` | `hosts/taragarmr/couchdb.nix`; taragarmr only | `root:0400` |
+| `claude-mem-hub/env` | `hosts/taragarmr/claude-mem.nix`; taragarmr only | `root:0400` |
 | `restic/repo-password` | `hosts/taragarmr/backup.nix`; taragarmr only | `root:0400` |
+
+### claude-mem-hub section
+
+`claude-mem-hub/env` is an env file with `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `DATABASE_URL` (`postgres://USER:PASSWORD@127.0.0.1:5432/DB`), `SYNC_TOKEN`, `SYNC_USER_ID` and `CMEM_INTERNAL_PROJECTOR_SECRET`. Generate each secret with `openssl rand -hex 32` (use hex for `POSTGRES_PASSWORD` so the URL needs no escaping); `SYNC_USER_ID` is any fixed string, for example `krane`. Without the section the hub is off. It listens on `192.168.82.1:37878` (wg0 only). Each device sets `CLAUDE_MEM_CLOUD_SYNC_HUB_URL=http://192.168.82.1:37878`, `CLAUDE_MEM_CLOUD_SYNC_TOKEN=<SYNC_TOKEN>`, `CLAUDE_MEM_CLOUD_SYNC_USER_ID=<SYNC_USER_ID>` and `CLAUDE_MEM_CLOUD_SYNC_WS=false`.
 
 ### Per-section gating
 
