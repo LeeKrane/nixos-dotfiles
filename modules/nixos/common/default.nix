@@ -1,4 +1,4 @@
-{ ... }:
+{ pkgs, ... }:
 {
   imports = [
     ./nix-settings.nix
@@ -10,4 +10,6 @@
     ./shells.nix
     ./claude.nix
   ];
+
+  environment.systemPackages = [ pkgs.openssl ];
 }
