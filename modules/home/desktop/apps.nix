@@ -113,18 +113,27 @@ in
 
   # Vesktop has no global shortcuts on Wayland: forward Discord's in-app toggles
   # (Ctrl+Shift+M mute, Ctrl+Shift+D deafen) to its window without focusing it.
-  krane.hypr.binds = [
-    {
-      keys = "F6";
-      action = ''hl.dsp.send_shortcut({ mods = "CTRL SHIFT", key = "M", window = "class:vesktop" })'';
-      description = "Vesktop: Toggle mute";
-    }
-    {
-      keys = "F7";
-      action = ''hl.dsp.send_shortcut({ mods = "CTRL SHIFT", key = "D", window = "class:vesktop" })'';
-      description = "Vesktop: Toggle deafen";
-    }
-  ];
+  # A throwaway Shift first absorbs Vesktop's double fire on its first shortcut after launch.
+  krane.hypr.binds =
+    let
+      toVesktop = key: ''
+        function()
+          hl.dispatch(hl.dsp.send_shortcut({ mods = "", key = "Shift_L", window = "class:vesktop" }))
+          hl.dispatch(hl.dsp.send_shortcut({ mods = "CTRL SHIFT", key = "${key}", window = "class:vesktop" }))
+        end'';
+    in
+    [
+      {
+        keys = "F6";
+        action = toVesktop "M";
+        description = "Vesktop: Toggle mute";
+      }
+      {
+        keys = "F7";
+        action = toVesktop "D";
+        description = "Vesktop: Toggle deafen";
+      }
+    ];
 
   home.sessionVariables.BROWSER = "zen-beta";
 }
