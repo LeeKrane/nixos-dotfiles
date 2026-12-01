@@ -8,7 +8,7 @@
   nodejs_22,
 }:
 let
-  binaryRelease = "bin-v4.2.0";
+  binaryRelease = "bin-v5.1.0";
   arch =
     {
       x86_64-linux = "amd64";
@@ -18,18 +18,18 @@ let
   # sha256 from the release's checksums.txt
   binaryHashes = {
     amd64 = {
-      caveman-proxy = "sha256-FWdK99I+U6LKqZTf4CEIuM3oH5AQNbRQ9xO7fFwabZ8=";
-      caveman-engine = "sha256-iERmg0WwlP9G7mA3qy6EU9/Je5efPpw6m1IMUJve+GA=";
-      caveman-mcp = "sha256-JXmZL6qU8saPkaW1RK2Z+qd9h7HKh7PmvGNMqiH7jXM=";
-      cavemem = "sha256-PF6viX+gHTXVTVYXXMG+voF4FFcfbTyu7HltsQ83xgc=";
-      caveman-shrink = "sha256-hKtPaaGlqKhq8NSe79qQ4HropCXBbhHoiq/AE2DcmvU=";
+      caveman-proxy = "sha256-gXbqNeJoE+tqpcSqPh3HwOH0CNpo25N+pIoJuzO0O1M=";
+      caveman-engine = "sha256-QOhknha9Hc5W5qqeW0Hq29fd1Qt1TDfq8T6ZQ8JpPBE=";
+      caveman-mcp = "sha256-KB91Pp8eBZlzBuOi06iafFmPdAx/JUNmWKa3vgTtH80=";
+      cavemem = "sha256-74wgYqxWG2XGwgyqVjpq6X4kQM7sFvsqI/HljgtXQ+E=";
+      caveman-shrink = "sha256-/71RScpyql74FpybdwdpkgUUaGSsy9WB49iumQjRnqE=";
     };
     arm64 = {
-      caveman-proxy = "sha256-MSTvaHE2/ayPYisYYs3FU+YPQjy221HKLyZVCGxJHBU=";
-      caveman-engine = "sha256-LhYXViAghj6Od+DL6oV5PZ04J9dHR1JrGgdta/oduEk=";
-      caveman-mcp = "sha256-rBbiUsMbkSJBc+pXmS/I/E+h5KtcrMZnJ/QjqMBp2v4=";
-      cavemem = "sha256-Z3uSEf6TyS7bF6fv44AMxqR8cguz7XeDWo6UoNhA6ak=";
-      caveman-shrink = "sha256-V5XKjd29NTMLC9ZqdbpWkqIjONZIQacZzivVq9RX2MI=";
+      caveman-proxy = "sha256-do8VT5jEpXwkl4jjxImQafTnY8h74nBLIAmbpZIidlA=";
+      caveman-engine = "sha256-fS2XQQqOB1cZ6tBXJa/IBNUWR9xSyl/9Us/8IQkmPY0=";
+      caveman-mcp = "sha256-+WaMpAxScgrg2P8L4iiwRCaDv4vjzHQmf1T5aqYKNTQ=";
+      cavemem = "sha256-bFUpAcSIdFMxHZ3YsWbvEyM/9HLUDIF9W2Ltf9sJ+nk=";
+      caveman-shrink = "sha256-VBP634OmJO67i59RV8FFbvw3KfTG8LgXOqDd8n4NXNc=";
     };
   };
   goBinaries = lib.mapAttrs (
@@ -42,11 +42,11 @@ let
 in
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "caveman-cli";
-  version = "4.2.0";
+  version = "5.1.0";
 
   src = fetchurl {
     url = "https://registry.npmjs.org/@caveman-ai/cli/-/cli-${finalAttrs.version}.tgz";
-    hash = "sha512-hs0q6TvltD/p0w4pkpchmrxD+TUIh6o3s8+Ucf7FWL8zDLsBKknH7r+iowGg5vEolSdrDKbwDfbCEZzDnJaFUw==";
+    hash = "sha512-yLKXjT3N4tqO+2APLJSdqg/hXd3Cuwp8Wi1sZv7TaxTO9jENdyKSDTOmY++CDxTlfwX/OjBK9pdUPn1/c7gkHQ==";
   };
 
   nativeBuildInputs = [ makeBinaryWrapper ];
