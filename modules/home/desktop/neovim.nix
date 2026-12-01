@@ -39,5 +39,5 @@ in
     mimeType = textTypes;
   };
 
-  xdg.mimeApps.defaultApplications = lib.genAttrs textTypes (_: "dev.zed.Zed.desktop");
+  xdg.mimeApps.defaultApplications = lib.genAttrs textTypes (_: "codium.desktop");
 }

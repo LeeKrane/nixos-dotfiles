@@ -25,7 +25,7 @@ in
       ungoogled-chromium
 
       # Editors / IDEs
-      vscode
+      vscodium
       zed-editor
       code-cursor
       pycharm
