@@ -32,6 +32,14 @@
     umu-launcher
     protonplus
     r2modman
+    (prismlauncher.override {
+      jdks = [
+        jdk25
+        jdk21
+        jdk17
+        jdk8
+      ];
+    })
     vkbasalt
   ];
 }
