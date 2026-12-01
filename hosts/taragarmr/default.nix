@@ -25,6 +25,7 @@
     ./couchdb.nix
     ./claude-mem.nix
     ./spt.nix
+    ./mc-horror.nix
     ./services.nix
     ./backup.nix
     ./backup-drive.nix
