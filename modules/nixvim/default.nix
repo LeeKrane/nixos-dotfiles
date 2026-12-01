@@ -12,6 +12,8 @@
     ./lang
   ];
 
+  version.enableNixpkgsReleaseCheck = false;
+
   viAlias = true;
   vimAlias = true;
 

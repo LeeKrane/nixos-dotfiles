@@ -4,5 +4,6 @@
   (import ./ani-cli.nix)
   (import ./dolphin-darkly-selection.nix)
   (import ./gsr-ui-fractional-scale.nix)
+  (import ./hadolint-deps.nix)
   (final: _prev: import ../pkgs { pkgs = final; })
 ]
