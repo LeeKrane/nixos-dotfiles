@@ -26,7 +26,7 @@ case "$RESULT" in
     failure) gate='❌ failing' ;;
     *) gate="$RESULT" ;;
 esac
-# Servers this update changes, in either lane: desktop-lane bumps reach servers through unstable.codegraph in modules/home/server, and promote.yml moves deploy on any green main commit.
+# Servers this update changes, in either lane: desktop-lane bumps reach servers through pkgs.codegraph in modules/home/server, and promote.yml moves deploy on any green main commit.
 servers_hit="$(jq -rn -L "$SCRIPTS/lib" --argjson roles "$ROLES" --argjson hosts "$HOSTS" \
     'include "collapse-hosts"; [$hosts[] | select($roles[.] == "server")] | collapse_hosts($roles)')"
 

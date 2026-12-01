@@ -9,11 +9,11 @@
 }:
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "teamclaude";
-  version = "1.1.21";
+  version = "1.1.32";
 
   src = fetchurl {
     url = "https://registry.npmjs.org/@karpeleslab/teamclaude/-/teamclaude-${finalAttrs.version}.tgz";
-    hash = "sha512-VvEZAh5elmzkidZV9fggNA7qsEb+7wmUZ3H32O+JJzJ3fqR7o+4jAxBehhG4VH9rsXoTEw0P9fofM+Wa+lG1hA==";
+    hash = "sha512-EhEftx6eqIfXoDOknAiVANT7Er2Mg/f8uyTi2ODeasFBTkscLE0W2u8H0WmWXT1AUDDocZWFsjS8+kKpNRmPDw==";
   };
 
   nativeBuildInputs = [ makeBinaryWrapper ];

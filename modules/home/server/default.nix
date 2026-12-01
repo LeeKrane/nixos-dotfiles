@@ -1,7 +1,4 @@
-{ inputs, pkgs, ... }:
-let
-  unstable = inputs.nixpkgs-unstable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
-in
+{ pkgs, ... }:
 {
   imports = [ ];
 
@@ -10,7 +7,7 @@ in
   home.packages = [
     pkgs.claude-code
     pkgs.rtk
-    unstable.codegraph # not in nixpkgs 26.05
+    pkgs.codegraph
     pkgs.nodejs_22 # also provides npx (skills CLI)
     pkgs.bun
   ];
