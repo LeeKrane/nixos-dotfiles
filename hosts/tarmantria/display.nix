@@ -132,7 +132,7 @@ in
       terminal = "kitty";
       browser = "zen-beta";
       codeEditor = "kitty -1 nvim";
-      textEditor = "zeditor";
+      textEditor = "codium";
       fileManager = "dolphin";
     };
   };
