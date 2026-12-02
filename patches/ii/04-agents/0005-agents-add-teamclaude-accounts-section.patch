@@ -6,11 +6,11 @@ Subject: [PATCH] agents: add teamclaude accounts section
 ---
  .../ii/modules/ii/sidebarLeft/Agents.qml      | 108 +++++++++++
  .../ii/sidebarLeft/SidebarLeftContent.qml     |   8 +
- .../ii/sidebarLeft/agents/AccountRow.qml      | 143 +++++++++++++++
+ .../ii/sidebarLeft/agents/AccountRow.qml      | 152 ++++++++++++++++
  .../ii/scripts/claude/teamclaude.sh           |  20 ++
  .../quickshell/ii/services/TeamClaude.qml     | 171 ++++++++++++++++++
  .../quickshell/ii/services/teamclaude.js      | 120 ++++++++++++
- 6 files changed, 570 insertions(+)
+ 6 files changed, 579 insertions(+)
  create mode 100644 dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountRow.qml
  create mode 100755 dots/.config/quickshell/ii/scripts/claude/teamclaude.sh
  create mode 100644 dots/.config/quickshell/ii/services/TeamClaude.qml
@@ -163,10 +163,10 @@ index fc1e6bfd..52c17646 100644
      }
 diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountRow.qml b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountRow.qml
 new file mode 100644
-index 00000000..1e33307c
+index 00000000..70e6f095
 --- /dev/null
 +++ b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountRow.qml
-@@ -0,0 +1,143 @@
+@@ -0,0 +1,152 @@
 +import qs.services
 +import qs.modules.common
 +import qs.modules.common.widgets
@@ -218,7 +218,7 @@ index 00000000..1e33307c
 +            Layout.fillWidth: true
 +            wrapMode: Text.NoWrap
 +            font.family: Appearance.font.family.monospace
-+            font.pixelSize: Appearance.font.pixelSize.smaller
++            font.pixelSize: Appearance.font.pixelSize.small
 +            color: Appearance.colors.colSubtext
 +            textFormat: Text.RichText
 +            text: root.block === null ? Translation.tr("no status block") : (root.summary || Translation.tr("no usage data"))
@@ -254,6 +254,15 @@ index 00000000..1e33307c
 +            }
 +
 +            Item { Layout.fillWidth: true }
++
++            RippleButton {
++                implicitHeight: 28
++                horizontalPadding: 10
++                buttonRadius: Appearance.rounding.small
++                enabled: TeamClaude.canAct("switch", root.account) && !root.isCurrent && !root.account.disabled
++                buttonText: Translation.tr("Switch")
++                onClicked: TeamClaude.run("switch", root.account)
++            }
 +
 +            Item {
 +                id: cordonItem

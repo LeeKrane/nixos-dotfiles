@@ -80,9 +80,9 @@ test("actionArgs priority keeps negative values as their own argv element", () =
     assert.deepEqual(plain(T.actionArgs("priority", b, [a, b], 1)), ["priority", "b", "1"]);
 });
 
-test("actionArgs adds --org to all five actions on duplicate names", () => {
+test("actionArgs adds --org to all six actions on duplicate names", () => {
     const a1 = acc("a", "o1"), a2 = acc("a", "o2");
-    for (const act of ["disable", "enable", "cordon", "uncordon", "priority"]) {
+    for (const act of ["disable", "enable", "cordon", "uncordon", "priority", "switch"]) {
         const r = plain(T.actionArgs(act, a1, [a1, a2], 3));
         assert.deepEqual(r.slice(-2), ["--org", "o1"], act);
         assert.equal(r[0], act);
