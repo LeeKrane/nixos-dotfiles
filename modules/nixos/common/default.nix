@@ -11,5 +11,17 @@
     ./claude.nix
   ];
 
-  environment.systemPackages = [ pkgs.openssl ];
+  programs.nix-ld.enable = true;
+
+  environment.systemPackages = with pkgs; [
+    openssl
+    cargo-xwin
+    wine64
+    llvmPackages.clang-unwrapped
+    lld
+    llvm
+    cmake
+    ninja
+    strace
+  ];
 }
