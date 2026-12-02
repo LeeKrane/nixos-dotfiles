@@ -1,0 +1,641 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: krane <chris@krane.dev>
+Date: Wed, 2 Dec 2026 22:36:22 +0100
+Subject: [PATCH] agents: add teamclaude accounts section
+
+---
+ .../ii/modules/ii/sidebarLeft/Agents.qml      | 108 +++++++++++
+ .../ii/sidebarLeft/SidebarLeftContent.qml     |   8 +
+ .../ii/sidebarLeft/agents/AccountRow.qml      | 143 +++++++++++++++
+ .../ii/scripts/claude/teamclaude.sh           |  20 ++
+ .../quickshell/ii/services/TeamClaude.qml     | 171 ++++++++++++++++++
+ .../quickshell/ii/services/teamclaude.js      | 120 ++++++++++++
+ 6 files changed, 570 insertions(+)
+ create mode 100644 dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountRow.qml
+ create mode 100755 dots/.config/quickshell/ii/scripts/claude/teamclaude.sh
+ create mode 100644 dots/.config/quickshell/ii/services/TeamClaude.qml
+ create mode 100644 dots/.config/quickshell/ii/services/teamclaude.js
+
+diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/Agents.qml b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/Agents.qml
+index 10b6c101..1aef84e0 100644
+--- a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/Agents.qml
++++ b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/Agents.qml
+@@ -12,6 +12,7 @@ Item {
+     objectName: "claudeAgentsTab"
+     property bool detached: false
+     property bool pinned: false
++    property bool accountsOpen: true
+     readonly property int needYouCount: ClaudeAgents.sessions.filter(s => ClaudeAgents.statusOf(s) === "waiting").length
+ 
+     ColumnLayout {
+@@ -42,6 +43,113 @@ Item {
+             text: ClaudeAgents.error
+         }
+ 
++        ColumnLayout {
++            Layout.fillWidth: true
++            visible: TeamClaude.available
++            spacing: 4
++
++            RowLayout {
++                Layout.fillWidth: true
++                spacing: 8
++
++                RippleButton {
++                    implicitHeight: 28
++                    horizontalPadding: 6
++                    buttonRadius: Appearance.rounding.small
++                    onClicked: root.accountsOpen = !root.accountsOpen
++                    contentItem: RowLayout {
++                        spacing: 4
++                        MaterialSymbol {
++                            text: root.accountsOpen ? "expand_more" : "chevron_right"
++                            iconSize: Appearance.font.pixelSize.larger
++                            color: Appearance.colors.colSubtext
++                        }
++                        StyledText {
++                            color: Appearance.colors.colOnLayer1
++                            text: Translation.tr("Accounts")
++                        }
++                    }
++                }
++
++                Item { Layout.fillWidth: true }
++
++                Repeater {
++                    model: [{ bucket: "unified5h", label: "5h" }, { bucket: "unified7d", label: "7d" }]
++                    delegate: RowLayout {
++                        id: thresholdRow
++                        required property var modelData
++                        visible: TeamClaude.accounts.length > 0
++                        spacing: 4
++                        StyledText {
++                            font.pixelSize: Appearance.font.pixelSize.smaller
++                            color: Appearance.colors.colSubtext
++                            text: Translation.tr("%1 at").arg(thresholdRow.modelData.label)
++                        }
++                        RippleButton {
++                            implicitWidth: 24
++                            implicitHeight: 24
++                            buttonRadius: Appearance.rounding.small
++                            enabled: TeamClaude.canStep(thresholdRow.modelData.bucket, -1)
++                            buttonText: "-"
++                            onClicked: TeamClaude.stepThreshold(thresholdRow.modelData.bucket, -1)
++                        }
++                        StyledText {
++                            Layout.preferredWidth: 36
++                            horizontalAlignment: Text.AlignHCenter
++                            color: Appearance.colors.colOnLayer1
++                            text: String(TeamClaude.thresholdPercent(thresholdRow.modelData.bucket))
++                        }
++                        RippleButton {
++                            implicitWidth: 24
++                            implicitHeight: 24
++                            buttonRadius: Appearance.rounding.small
++                            enabled: TeamClaude.canStep(thresholdRow.modelData.bucket, 1)
++                            buttonText: "+"
++                            onClicked: TeamClaude.stepThreshold(thresholdRow.modelData.bucket, 1)
++                        }
++                        StyledText {
++                            font.pixelSize: Appearance.font.pixelSize.smaller
++                            color: Appearance.colors.colSubtext
++                            text: "%"
++                        }
++                    }
++                }
++            }
++
++            StyledText {
++                Layout.fillWidth: true
++                visible: TeamClaude.error.length > 0 || TeamClaude.actionError.length > 0
++                color: Appearance.colors.colError
++                font.pixelSize: Appearance.font.pixelSize.smaller
++                wrapMode: Text.Wrap
++                text: TeamClaude.actionError.length > 0 ? TeamClaude.actionError : TeamClaude.error
++            }
++
++            StyledListView {
++                id: accountList
++                Layout.fillWidth: true
++                Layout.preferredHeight: Math.min(contentHeight, root.height * 0.4)
++                visible: root.accountsOpen && TeamClaude.accounts.length > 0
++                spacing: 4
++                clip: true
++                popin: false
++                animateAppearance: false
++                model: ScriptModel {
++                    values: TeamClaude.accounts
++                    objectProp: "rowKey"
++                }
++                delegate: AccountRow {
++                    required property var modelData
++                    required property int index
++                    width: accountList.width
++                    account: modelData
++                    block: TeamClaude.blockOf(index)
++                    summary: TeamClaude.summaryOf(index)
++                    accounts: TeamClaude.accounts
++                }
++            }
++        }
++
+         StyledListView {
+             id: sessionList
+             Layout.fillWidth: true
+diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/SidebarLeftContent.qml b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/SidebarLeftContent.qml
+index fc1e6bfd..52c17646 100644
+--- a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/SidebarLeftContent.qml
++++ b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/SidebarLeftContent.qml
+@@ -34,6 +34,14 @@ Item {
+             && swipeView.currentItem?.objectName === "claudeAgentsTab"
+     }
+ 
++    Binding {
++        target: TeamClaude
++        property: "active"
++        value: root.agentsEnabled
++            && GlobalStates.sidebarLeftOpen
++            && swipeView.currentItem?.objectName === "claudeAgentsTab"
++    }
++
+     function focusActiveItem() {
+         swipeView.currentItem.forceActiveFocus()
+     }
+diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountRow.qml b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountRow.qml
+new file mode 100644
+index 00000000..1e33307c
+--- /dev/null
++++ b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountRow.qml
+@@ -0,0 +1,143 @@
++import qs.services
++import qs.modules.common
++import qs.modules.common.widgets
++import QtQuick
++import QtQuick.Layouts
++
++Rectangle {
++    id: root
++    required property var account
++    required property var block
++    required property string summary
++    required property var accounts
++
++    readonly property bool isCurrent: root.account.name === TeamClaude.current
++    readonly property string stateText: root.account.disabled ? Translation.tr("disabled")
++        : root.account.cordoned ? Translation.tr("cordoned")
++        : root.isCurrent ? Translation.tr("current")
++        : Translation.tr("active")
++
++    radius: Appearance.rounding.small
++    color: Appearance.colors.colLayer2
++    implicitHeight: column.implicitHeight + 16
++
++    ColumnLayout {
++        id: column
++        anchors.fill: parent
++        anchors.margins: 8
++        spacing: 4
++
++        RowLayout {
++            Layout.fillWidth: true
++            spacing: 8
++
++            StyledText {
++                Layout.fillWidth: true
++                elide: Text.ElideRight
++                font.pixelSize: Appearance.font.pixelSize.normal
++                color: Appearance.colors.colOnLayer2
++                text: root.account.orgName ? `${root.account.name} · ${root.account.orgName}` : root.account.name
++            }
++            StyledText {
++                font.pixelSize: Appearance.font.pixelSize.smaller
++                color: root.account.disabled || root.account.cordoned ? Appearance.colors.colError : Appearance.colors.colPrimary
++                text: root.stateText
++            }
++        }
++
++        StyledText {
++            Layout.fillWidth: true
++            wrapMode: Text.NoWrap
++            font.family: Appearance.font.family.monospace
++            font.pixelSize: Appearance.font.pixelSize.smaller
++            color: Appearance.colors.colSubtext
++            textFormat: Text.RichText
++            text: root.block === null ? Translation.tr("no status block") : (root.summary || Translation.tr("no usage data"))
++        }
++
++        RowLayout {
++            Layout.fillWidth: true
++            spacing: 4
++
++            RippleButton {
++                implicitWidth: 28
++                implicitHeight: 28
++                buttonRadius: Appearance.rounding.small
++                enabled: !TeamClaude.busy
++                buttonText: "-"
++                onClicked: TeamClaude.run("priority", root.account, root.account.priority - 1)
++                StyledToolTip { text: Translation.tr("More preferred (lower = preferred)") }
++            }
++            StyledText {
++                Layout.preferredWidth: 28
++                horizontalAlignment: Text.AlignHCenter
++                color: Appearance.colors.colOnLayer2
++                text: root.account.priority
++            }
++            RippleButton {
++                implicitWidth: 28
++                implicitHeight: 28
++                buttonRadius: Appearance.rounding.small
++                enabled: !TeamClaude.busy
++                buttonText: "+"
++                onClicked: TeamClaude.run("priority", root.account, root.account.priority + 1)
++                StyledToolTip { text: Translation.tr("Less preferred (lower = preferred)") }
++            }
++
++            Item { Layout.fillWidth: true }
++
++            Item {
++                id: cordonItem
++                readonly property string verb: root.account.cordoned ? "uncordon" : "cordon"
++                implicitWidth: cordonItemBtn.implicitWidth
++                implicitHeight: 28
++                RippleButton {
++                    id: cordonItemBtn
++                    anchors.fill: parent
++                    horizontalPadding: 10
++                    buttonRadius: Appearance.rounding.small
++                    enabled: TeamClaude.canAct(cordonItem.verb, root.account)
++                    buttonText: root.account.cordoned ? Translation.tr("Uncordon") : Translation.tr("Cordon")
++                    onClicked: TeamClaude.run(cordonItem.verb, root.account)
++                }
++                MouseArea {
++                    id: cordonItemHover
++                    anchors.fill: parent
++                    hoverEnabled: true
++                    acceptedButtons: Qt.NoButton
++                }
++                StyledToolTip {
++                    extraVisibleCondition: false
++                    alternativeVisibleCondition: cordonItemHover.containsMouse && !cordonItemBtn.enabled && !TeamClaude.busy
++                    text: Translation.tr("Last usable account")
++                }
++            }
++            Item {
++                id: disableItem
++                readonly property string verb: root.account.disabled ? "enable" : "disable"
++                implicitWidth: disableItemBtn.implicitWidth
++                implicitHeight: 28
++                RippleButton {
++                    id: disableItemBtn
++                    anchors.fill: parent
++                    horizontalPadding: 10
++                    buttonRadius: Appearance.rounding.small
++                    enabled: TeamClaude.canAct(disableItem.verb, root.account)
++                    buttonText: root.account.disabled ? Translation.tr("Enable") : Translation.tr("Disable")
++                    onClicked: TeamClaude.run(disableItem.verb, root.account)
++                }
++                MouseArea {
++                    id: disableItemHover
++                    anchors.fill: parent
++                    hoverEnabled: true
++                    acceptedButtons: Qt.NoButton
++                }
++                StyledToolTip {
++                    extraVisibleCondition: false
++                    alternativeVisibleCondition: disableItemHover.containsMouse && !disableItemBtn.enabled && !TeamClaude.busy
++                    text: Translation.tr("Last usable account")
++                }
++            }
++        }
++    }
++}
+diff --git a/dots/.config/quickshell/ii/scripts/claude/teamclaude.sh b/dots/.config/quickshell/ii/scripts/claude/teamclaude.sh
+new file mode 100755
+index 00000000..919fc96a
+--- /dev/null
++++ b/dots/.config/quickshell/ii/scripts/claude/teamclaude.sh
+@@ -0,0 +1,20 @@
++#!/usr/bin/env bash
++set -euo pipefail
++
++command -v teamclaude >/dev/null 2>&1 || { echo "teamclaude not found on PATH" >&2; exit 3; }
++
++work=$(mktemp -d)
++trap 'rm -rf "$work"' EXIT
++
++fetch() {
++    timeout 10 teamclaude status "$1" >"$work/$2" 2>&1 || {
++        [[ -s $work/$2 ]] && cat "$work/$2" || echo "teamclaude status $1 failed"
++        exit 1
++    }
++}
++fetch --json json
++fetch --color=always text
++
++jq -e '.accounts | type == "array"' "$work/json" >/dev/null 2>&1 || { cat "$work/json"; exit 1; }
++
++jq -n --slurpfile status "$work/json" --rawfile text "$work/text" '{status: $status[0], text: $text}'
+diff --git a/dots/.config/quickshell/ii/services/TeamClaude.qml b/dots/.config/quickshell/ii/services/TeamClaude.qml
+new file mode 100644
+index 00000000..874136cf
+--- /dev/null
++++ b/dots/.config/quickshell/ii/services/TeamClaude.qml
+@@ -0,0 +1,171 @@
++pragma Singleton
++pragma ComponentBehavior: Bound
++
++import qs.modules.common
++import qs.modules.common.functions
++import QtQuick
++import Quickshell
++import Quickshell.Io
++import "teamclaude.js" as TC
++
++Singleton {
++    id: root
++
++    property bool active: false
++    property bool available: true
++    property bool stopped: false
++    property bool loaded: false
++    property var status: ({})
++    property var accounts: []
++    property var blocks: []
++    property string error: ""
++    property string actionError: ""
++    property bool awaitingPoll: false
++    property bool queued: false
++    property real actionDoneAt: 0
++    readonly property bool busy: actionProc.running || root.awaitingPoll
++    readonly property string current: root.status?.currentAccount ?? ""
++
++    readonly property string scriptPath: FileUtils.trimFileProtocol(`${Directories.scriptPath}/claude/teamclaude.sh`)
++
++    onActiveChanged: {
++        if (root.active) root.stopped = false;
++    }
++
++    function poll() {
++        if (statusProc.running) {
++            root.queued = true;
++            return;
++        }
++        statusProc.pendingParts = 2;
++        statusProc.startedAt = Date.now();
++        statusProc.running = true;
++    }
++
++    function handleResult(exitCode, stdout, startedAt) {
++        const result = TC.parseResult(exitCode, stdout);
++        if (result.kind === "ok") {
++            root.available = true;
++            root.error = "";
++            root.loaded = true;
++            root.status = result.status;
++            result.status.accounts.forEach(a => { a.rowKey = a.name + "|" + (a.orgName ?? ""); });
++            root.accounts = result.status.accounts;
++            root.blocks = TC.splitBlocks(result.blocks, result.status.accounts);
++        } else if (result.kind === "missing") {
++            root.actionError = "";
++            root.available = false;
++            root.stopped = true;
++            root.accounts = [];
++            root.blocks = [];
++        } else {
++            root.actionError = "";
++            root.available = true;
++            root.error = result.message;
++            root.accounts = [];
++            root.blocks = [];
++        }
++        if (startedAt >= root.actionDoneAt) root.awaitingPoll = false;
++        if (root.queued) {
++            root.queued = false;
++            root.poll();
++        }
++    }
++
++    function runArgs(args) {
++        if (root.busy || !args) return;
++        root.actionError = "";
++        root.awaitingPoll = true;
++        root.actionDoneAt = Number.MAX_VALUE;
++        actionProc.pendingParts = 3;
++        actionProc.command = ["teamclaude", ...args];
++        actionProc.running = true;
++    }
++
++    function run(action, account, value) {
++        root.runArgs(TC.actionArgs(action, account, root.accounts, value));
++    }
++
++    function thresholdPercent(bucket) {
++        return TC.thresholdPercent(root.status, bucket);
++    }
++
++    function canAct(action, account) {
++        return !root.busy && TC.actionArgs(action, account, root.accounts, 0) !== null;
++    }
++
++    function blockOf(index) {
++        return root.blocks[index] ?? null;
++    }
++
++    function summaryOf(index) {
++        return TC.summaryHtml(root.blocks[index]);
++    }
++
++    function stepThreshold(bucket, delta) {
++        root.runArgs(["threshold", TC.thresholdArg(bucket, String(TC.stepPercent(TC.thresholdPercent(root.status, bucket), delta)))]);
++    }
++
++    function canStep(bucket, delta) {
++        return !root.busy && TC.stepPercent(TC.thresholdPercent(root.status, bucket), delta) !== TC.thresholdPercent(root.status, bucket);
++    }
++
++    Timer {
++        interval: 10000
++        repeat: true
++        running: root.active && !root.stopped
++        triggeredOnStart: true
++        onTriggered: {
++            if (!statusProc.running) root.poll();
++        }
++    }
++
++    Process {
++        id: statusProc
++        property int pendingParts: 0
++        property int exitCode: 0
++        property real startedAt: 0
++        function partDone() {
++            statusProc.pendingParts -= 1;
++            if (statusProc.pendingParts === 0)
++                root.handleResult(statusProc.exitCode, statusOut.text, statusProc.startedAt);
++        }
++        command: ["bash", root.scriptPath]
++        stdout: StdioCollector {
++            id: statusOut
++            onStreamFinished: statusProc.partDone()
++        }
++        onExited: (exitCode, exitStatus) => {
++            statusProc.exitCode = exitCode;
++            statusProc.partDone();
++        }
++    }
++
++    Process {
++        id: actionProc
++        property int pendingParts: 0
++        property int exitCode: 0
++        function partDone() {
++            actionProc.pendingParts -= 1;
++            if (actionProc.pendingParts !== 0) return;
++            if (actionProc.exitCode !== 0) {
++                const lines = (actionErr.text + "\n" + actionOut.text).split("\n").filter(l => l.trim().length > 0);
++                root.actionError = lines.length > 0 ? lines[0] : Translation.tr("teamclaude failed");
++            }
++            root.actionDoneAt = Date.now();
++            root.poll();
++        }
++        stdout: StdioCollector {
++            id: actionOut
++            onStreamFinished: actionProc.partDone()
++        }
++        stderr: StdioCollector {
++            id: actionErr
++            onStreamFinished: actionProc.partDone()
++        }
++        onExited: (exitCode, exitStatus) => {
++            actionProc.exitCode = exitCode;
++            actionProc.partDone();
++        }
++    }
++}
+diff --git a/dots/.config/quickshell/ii/services/teamclaude.js b/dots/.config/quickshell/ii/services/teamclaude.js
+new file mode 100644
+index 00000000..ed61e590
+--- /dev/null
++++ b/dots/.config/quickshell/ii/services/teamclaude.js
+@@ -0,0 +1,120 @@
++function sameAccount(a, b) {
++    return a.name === b.name && a.orgName === b.orgName;
++}
++
++function isUsable(a) {
++    return !a.disabled && !a.cordoned;
++}
++
++function stripAnsi(s) {
++    return String(s).replace(/\x1b\[[0-9;]*m/g, "");
++}
++
++function parseBlocks(text) {
++    const blocks = [];
++    let cur = null;
++    const lines = String(text || "").split("\n");
++    for (let i = 0; i < lines.length; i++) {
++        const line = lines[i];
++        const plainLine = stripAnsi(line);
++        if (plainLine.trim() === "") { cur = null; continue; }
++        if (/^(> |  )\S+ \(/.test(plainLine)) {
++            cur = { header: plainLine.slice(2), lines: [line] };
++            blocks.push(cur);
++        } else if (cur) {
++            cur.lines.push(line);
++        }
++    }
++    return blocks;
++}
++
++function splitBlocks(text, accounts) {
++    const blocks = parseBlocks(text);
++    return accounts.map(function (acc) {
++        const dup = accounts.filter(function (o) { return o.name === acc.name; }).length > 1;
++        let hits = blocks.filter(function (b) { return b.header.indexOf(acc.name + " (") === 0; });
++        if (dup) hits = hits.filter(function (b) { return (" " + b.header + " ").indexOf(" " + acc.orgName + " ") >= 0; });
++        return hits.length === 1 ? hits[0].lines.join("\n") : null;
++    });
++}
++
++function actionArgs(action, account, accounts, value) {
++    if ((action === "disable" || action === "cordon") && isUsable(account)
++        && !accounts.some(function (o) { return !sameAccount(o, account) && isUsable(o); })) return null;
++    const args = action === "priority" ? [action, account.name, String(value)] : [action, account.name];
++    const dup = accounts.filter(function (o) { return o.name === account.name; }).length > 1;
++    if (dup) args.push("--org", account.orgName);
++    return args;
++}
++
++function thresholdArg(bucket, text) {
++    const t = String(text).trim();
++    if (!/^\d+(\.\d)?$/.test(t)) return null;
++    const n = Number(t);
++    return n >= 1 && n <= 100 ? bucket + "=" + t : null;
++}
++
++function thresholdPercent(status, bucket) {
++    const per = status.switchThresholds;
++    let v = status.switchThreshold;
++    if (per) {
++        if (per[bucket] !== undefined && per[bucket] !== null) v = per[bucket];
++        else if (per["default"] !== undefined && per["default"] !== null) v = per["default"];
++    }
++    return Math.round(v * 1000) / 10;
++}
++
++function parseResult(exitCode, stdout) {
++    if (exitCode === 3) return { kind: "missing" };
++    if (exitCode === 0) {
++        try {
++            const o = JSON.parse(stdout);
++            if (o && o.status && Array.isArray(o.status.accounts)) return { kind: "ok", status: o.status, blocks: String(o.text || "") };
++        } catch (e) {}
++    }
++    return { kind: "error", message: String(stdout).trim() };
++}
++
++const ANSI_COLORS = { 31: "#e06c75", 32: "#98c379", 33: "#e5c07b", 34: "#61afef", 35: "#c678dd", 36: "#56b6c2", 37: "#dcdfe4", 90: "#7f848e" };
++
++function hex2(n) {
++    return ("0" + Math.max(0, Math.min(255, n)).toString(16)).slice(-2);
++}
++
++function ansiToHtml(line) {
++    let color = "", bold = false, dim = false, out = "";
++    const parts = String(line).split(/\x1b\[([0-9;]*)m/);
++    for (let i = 0; i < parts.length; i++) {
++        if (i % 2 === 0) {
++            if (parts[i] === "") continue;
++            const text = parts[i].replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/ /g, "&nbsp;");
++            const c = color || (dim ? "#8a8a8a" : "");
++            let s = c ? '<span style="color:' + c + '">' + text + "</span>" : text;
++            if (bold) s = "<b>" + s + "</b>";
++            out += s;
++            continue;
++        }
++        const codes = parts[i] === "" ? [0] : parts[i].split(";").map(Number);
++        for (let k = 0; k < codes.length; k++) {
++            const n = codes[k];
++            if (n === 0) { color = ""; bold = false; dim = false; }
++            else if (n === 1) bold = true;
++            else if (n === 2) dim = true;
++            else if (n === 22) { bold = false; dim = false; }
++            else if (n === 39) color = "";
++            else if (ANSI_COLORS[n]) color = ANSI_COLORS[n];
++            else if (n === 38 && codes[k + 1] === 2) { color = "#" + hex2(codes[k + 2]) + hex2(codes[k + 3]) + hex2(codes[k + 4]); k += 4; }
++        }
++    }
++    return out;
++}
++
++function summaryHtml(block) {
++    return String(block || "").split("\n").filter(function (l) {
++        return /^\s*(Session|Weekly|Usage)\s/.test(stripAnsi(l));
++    }).map(ansiToHtml).join("<br>");
++}
++
++function stepPercent(value, delta) {
++    return Math.max(1, Math.min(100, Math.round((value + delta) * 10) / 10));
++}

@@ -20,7 +20,7 @@ command cat > "$work/bin/teamclaude" <<'FAKE'
 #!/usr/bin/env bash
 case "$*" in
     "status --json") echo '{"currentAccount":"a","accounts":[{"name":"a"},{"name":"b"}]}' ;;
-    "status --color=never") printf '> a (oauth, prio 0) ok\n  5h 10%%\n\n  b (oauth, prio 1) ok\n  5h 20%%\n' ;;
+    "status --color=always") printf '> a (oauth, prio 0) ok\n  5h 10%%\n\n  b (oauth, prio 1) ok\n  5h 20%%\n' ;;
     *) exit 9 ;;
 esac
 FAKE

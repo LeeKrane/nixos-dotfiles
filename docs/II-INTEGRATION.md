@@ -300,12 +300,16 @@ bash -c 'f=~/.config/illogical-impulse/config.json; jq --indent 4 ".sidebar.tran
 ### `04-agents`
 
 New work, not from the fork: the left-sidebar Agents tab (usage under
-"Claude Code" below). Tests, runnable against the clone
+"Claude Code" below), including an Accounts section that shows `teamclaude status`
+per account with priority, cordon, disable and per-bucket threshold actions
+(`0005`, CLI only). Tests, runnable against the clone
 (default) or a built source:
 
 ```sh
 bash scripts/ii-agents/test-agents-sh.sh [<ii root>]
 node scripts/ii-agents/test-logic.mjs [<ii root>]
+bash scripts/ii-agents/test-teamclaude-sh.sh [<ii root>]
+node scripts/ii-agents/test-teamclaude.mjs [<ii root>]
 ```
 
 `<ii root>` is `…/dots/.config/quickshell/ii`, for example inside the

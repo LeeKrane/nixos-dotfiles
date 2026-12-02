@@ -41,6 +41,38 @@ test("splitBlocks gives null for indistinguishable duplicates", () => {
     assert.deepEqual(r, [null, null]);
 });
 
+const ESC = String.fromCharCode(27);
+const c = (code, s) => `${ESC}[${code}m${s}${ESC}[0m`;
+
+test("splitBlocks matches colored headers and keeps the colors", () => {
+    const text = `${c(36, ">")} ${c(1, "a")} ${c(2, "(oauth, prio 0)")} ok O\n  ${c(2, "Session")} x\n`;
+    const r = plain(T.splitBlocks(text, [acc("a", "O")]));
+    assert.ok(r[0].includes(ESC));
+});
+
+test("summaryHtml keeps only Session, Weekly and Usage lines, colored and escaped", () => {
+    const block = [`> a (oauth, prio 0) ok O`, `  ${c(2, "Session")} [${c("38;2;35;209;96", "█")}] 80% <b>`, "  Login   refresh", "  Weekly  [██] 86%", "  Usage   1 req & more"].join("\n");
+    const h = T.summaryHtml(block);
+    assert.equal(h.split("<br>").length, 3);
+    assert.ok(h.includes("color:#23d160"));
+    assert.ok(h.includes("&lt;b&gt;"));
+    assert.ok(h.includes("&amp;"));
+    assert.ok(!h.includes("Login"));
+    assert.ok(!h.includes(ESC));
+});
+
+test("summaryHtml is empty without matching lines", () => {
+    assert.equal(T.summaryHtml("> a (x)\n  Login y"), "");
+});
+
+test("stepPercent clamps to 1-100 and keeps one decimal", () => {
+    assert.equal(T.stepPercent(98, 1), 99);
+    assert.equal(T.stepPercent(100, 1), 100);
+    assert.equal(T.stepPercent(1, -1), 1);
+    assert.equal(T.stepPercent(98.5, -1), 97.5);
+    assert.equal(T.stepPercent(0.3, -1), 1);
+});
+
 test("actionArgs priority keeps negative values as their own argv element", () => {
     const a = acc("a", "O", { priority: -1 });
     assert.deepEqual(plain(T.actionArgs("priority", a, [a, acc("b", "O")], -2)), ["priority", "a", "-2"]);
