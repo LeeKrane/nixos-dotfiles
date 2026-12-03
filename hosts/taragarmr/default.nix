@@ -27,6 +27,7 @@
     ./spt.nix
     ./mc-horror.nix
     ./services.nix
+    ./teamclaude-warmup.nix
     ./backup.nix
     ./backup-drive.nix
   ];
