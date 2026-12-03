@@ -16,9 +16,23 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     hash = "sha512-EhEftx6eqIfXoDOknAiVANT7Er2Mg/f8uyTi2ODeasFBTkscLE0W2u8H0WmWXT1AUDDocZWFsjS8+kKpNRmPDw==";
   };
 
+  patches = [ ./quota-inject.patch ];
+
   nativeBuildInputs = [ makeBinaryWrapper ];
 
   dontBuild = true;
+
+  doCheck = true;
+  nativeCheckInputs = [ nodejs_22 ];
+  checkPhase = ''
+    runHook preCheck
+
+    QUOTA_SYNC_HTTP=${../../scripts/teamclaude-quota-sync/http.mjs} \
+      TEAMCLAUDE_SRC=$PWD/src \
+      node --test --test-timeout=20000 ${./quota-inject.test.mjs}
+
+    runHook postCheck
+  '';
 
   installPhase = ''
     runHook preInstall

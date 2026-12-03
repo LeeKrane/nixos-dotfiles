@@ -1,0 +1,53 @@
+diff --color -ruN a/src/quota-inject.js b/src/quota-inject.js
+--- a/src/quota-inject.js	1970-01-01 01:00:00.000000000 +0100
++++ b/src/quota-inject.js	2026-12-03 23:50:40.672336727 +0100
+@@ -0,0 +1,20 @@
++const BUCKETS = ['unified5h', 'unified7d', 'unified7dSonnet', 'unified7dFable'];
++
++export function injectQuota(accounts, body) {
++  const account = accounts.find((a) => a.name === body?.account);
++  if (!account) return null;
++  const applied = [];
++  const skipped = [];
++  for (const b of BUCKETS) {
++    const r = body.buckets[b];
++    if (!r) continue;
++    const q = account.quota;
++    if (typeof r.value === 'number' && typeof r.seenAt === 'number' && r.seenAt > (q[b + 'SeenAt'] ?? -Infinity)) {
++      q[b] = r.value;
++      q[b + 'Reset'] = r.reset ?? null;
++      q[b + 'SeenAt'] = r.seenAt;
++      applied.push(b);
++    } else skipped.push(b);
++  }
++  return { applied, skipped };
++}
+diff --color -ruN a/src/server.js b/src/server.js
+--- a/src/server.js	2026-12-03 23:50:33.930581002 +0100
++++ b/src/server.js	2026-12-03 23:50:40.937328143 +0100
+@@ -19,6 +19,7 @@
+ import { accountRefusal, creditsRequiredRefusal, isRefused } from './account-refusal.js';
+ import { applyAuthHeaders, upstreamFor, rewritesBody, defaultHeadersTimeoutFor, providerForPath, providerForHost, interceptHostsFor, providerOf, isSubscriptionAccount, canServeProvider, DEFAULT_PROVIDER, PROVIDERS } from './provider.js';
+ import { matchAccounts } from './identity.js';
++import { injectQuota } from './quota-inject.js';
+ import { tunnelTls } from './sx.js';
+ import { createEgressGuard } from './egress-guard.js';
+ import { createDrainState, DRAIN_RETRY_AFTER_SECONDS } from './drain.js';
+@@ -1028,6 +1029,17 @@
+       // handleUsageRoute answers `available: false` rather than failing.
+       if (handleUsageRoute(req, res, usageStore)) return;
+ 
++      if (req.method === 'POST' && req.url === '/teamclaude/quota/inject') {
++        let body;
++        try { body = JSON.parse(await readControlBody(req) || '{}'); } catch {}
++        const valid = typeof body?.account === 'string' && body.buckets && typeof body.buckets === 'object';
++        const result = valid ? injectQuota(accountManager.accounts, body) : undefined;
++        const [code, out] = result ? [200, result] : valid ? [404, { error: 'no such account' }] : [400, { error: 'invalid request body' }];
++        res.writeHead(code, { 'Content-Type': 'application/json' });
++        res.end(JSON.stringify(out));
++        return;
++      }
++
+       // Status endpoint
+       if (req.method === 'GET' && req.url === '/teamclaude/status') {
+         const status = accountManager.getStatus({ sessionDetail: config.proxy?.sessionDetail === true });
