@@ -22,6 +22,7 @@
     llvm
     cmake
     ninja
+    poppler-utils
     strace
   ];
 }
