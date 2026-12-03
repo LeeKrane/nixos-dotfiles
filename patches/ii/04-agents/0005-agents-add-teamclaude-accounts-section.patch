@@ -6,11 +6,11 @@ Subject: [PATCH] agents: add teamclaude accounts section
 ---
  .../ii/modules/ii/sidebarLeft/Agents.qml      | 108 +++++++++++
  .../ii/sidebarLeft/SidebarLeftContent.qml     |   8 +
- .../ii/sidebarLeft/agents/AccountRow.qml      | 152 ++++++++++++++++
+ .../ii/sidebarLeft/agents/AccountRow.qml      | 154 ++++++++++++++++
  .../ii/scripts/claude/teamclaude.sh           |  20 ++
  .../quickshell/ii/services/TeamClaude.qml     | 171 ++++++++++++++++++
  .../quickshell/ii/services/teamclaude.js      | 120 ++++++++++++
- 6 files changed, 579 insertions(+)
+ 6 files changed, 581 insertions(+)
  create mode 100644 dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountRow.qml
  create mode 100755 dots/.config/quickshell/ii/scripts/claude/teamclaude.sh
  create mode 100644 dots/.config/quickshell/ii/services/TeamClaude.qml
@@ -117,7 +117,7 @@ index 10b6c101..1aef84e0 100644
 +            StyledListView {
 +                id: accountList
 +                Layout.fillWidth: true
-+                Layout.preferredHeight: Math.min(contentHeight, root.height * 0.4)
++                Layout.preferredHeight: Math.min(contentHeight, root.height * 0.5)
 +                visible: root.accountsOpen && TeamClaude.accounts.length > 0
 +                spacing: 4
 +                clip: true
@@ -166,7 +166,7 @@ new file mode 100644
 index 00000000..70e6f095
 --- /dev/null
 +++ b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountRow.qml
-@@ -0,0 +1,152 @@
+@@ -0,0 +1,154 @@
 +import qs.services
 +import qs.modules.common
 +import qs.modules.common.widgets
@@ -187,7 +187,9 @@ index 00000000..70e6f095
 +        : Translation.tr("active")
 +
 +    radius: Appearance.rounding.small
-+    color: Appearance.colors.colLayer2
++    color: root.isCurrent ? Qt.tint(Appearance.colors.colLayer2, Qt.alpha(Appearance.colors.colPrimary, 0.18)) : Appearance.colors.colLayer2
++    border.width: root.isCurrent ? 2 : 0
++    border.color: Appearance.colors.colPrimary
 +    implicitHeight: column.implicitHeight + 16
 +
 +    ColumnLayout {
