@@ -4,20 +4,24 @@ Date: Wed, 2 Dec 2026 22:36:22 +0100
 Subject: [PATCH] agents: add teamclaude accounts section
 
 ---
- .../ii/modules/ii/sidebarLeft/Agents.qml      | 128 ++++++++++++-
+ .../ii/modules/ii/sidebarLeft/Agents.qml      | 106 ++++++++++-
  .../ii/sidebarLeft/SidebarLeftContent.qml     |   8 +
- .../ii/sidebarLeft/agents/AccountRow.qml      | 154 ++++++++++++++++
- .../ii/scripts/claude/teamclaude.sh           |  20 ++
- .../quickshell/ii/services/TeamClaude.qml     | 171 ++++++++++++++++++
- .../quickshell/ii/services/teamclaude.js      | 120 ++++++++++++
- 6 files changed, 594 insertions(+), 7 deletions(-)
+ .../ii/sidebarLeft/agents/AccountRow.qml      | 152 +++++++++++++++
+ .../modules/ii/sidebarLeft/agents/Stepper.qml |  52 ++++++
+ .../ii/sidebarLeft/agents/UsageBar.qml        |  52 ++++++
+ .../ii/scripts/claude/teamclaude.sh           |   8 +
+ .../quickshell/ii/services/TeamClaude.qml     | 173 ++++++++++++++++++
+ .../quickshell/ii/services/teamclaude.js      |  81 ++++++++
+ 8 files changed, 625 insertions(+), 7 deletions(-)
  create mode 100644 dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountRow.qml
+ create mode 100644 dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/Stepper.qml
+ create mode 100644 dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/UsageBar.qml
  create mode 100755 dots/.config/quickshell/ii/scripts/claude/teamclaude.sh
  create mode 100644 dots/.config/quickshell/ii/services/TeamClaude.qml
  create mode 100644 dots/.config/quickshell/ii/services/teamclaude.js
 
 diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/Agents.qml b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/Agents.qml
-index 10b6c101..71ae2bcd 100644
+index 10b6c101..1ca54451 100644
 --- a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/Agents.qml
 +++ b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/Agents.qml
 @@ -12,6 +12,8 @@ Item {
@@ -29,7 +33,7 @@ index 10b6c101..71ae2bcd 100644
      readonly property int needYouCount: ClaudeAgents.sessions.filter(s => ClaudeAgents.statusOf(s) === "waiting").length
  
      ColumnLayout {
-@@ -42,10 +44,117 @@ Item {
+@@ -42,10 +44,95 @@ Item {
              text: ClaudeAgents.error
          }
  
@@ -75,32 +79,12 @@ index 10b6c101..71ae2bcd 100644
 +                            color: Appearance.colors.colSubtext
 +                            text: Translation.tr("%1 at").arg(thresholdRow.modelData.label)
 +                        }
-+                        RippleButton {
-+                            implicitWidth: 24
-+                            implicitHeight: 24
-+                            buttonRadius: Appearance.rounding.small
-+                            enabled: TeamClaude.canStep(thresholdRow.modelData.bucket, -1)
-+                            buttonText: "-"
-+                            onClicked: TeamClaude.stepThreshold(thresholdRow.modelData.bucket, -1)
-+                        }
-+                        StyledText {
-+                            Layout.preferredWidth: 36
-+                            horizontalAlignment: Text.AlignHCenter
-+                            color: Appearance.colors.colOnLayer1
-+                            text: String(TeamClaude.thresholdPercent(thresholdRow.modelData.bucket))
-+                        }
-+                        RippleButton {
-+                            implicitWidth: 24
-+                            implicitHeight: 24
-+                            buttonRadius: Appearance.rounding.small
-+                            enabled: TeamClaude.canStep(thresholdRow.modelData.bucket, 1)
-+                            buttonText: "+"
-+                            onClicked: TeamClaude.stepThreshold(thresholdRow.modelData.bucket, 1)
-+                        }
-+                        StyledText {
-+                            font.pixelSize: Appearance.font.pixelSize.smaller
-+                            color: Appearance.colors.colSubtext
-+                            text: "%"
++                        Stepper {
++                            value: TeamClaude.thresholdPercent(thresholdRow.modelData.bucket) + "%"
++                            canDecrease: TeamClaude.canStep(thresholdRow.modelData.bucket, -1)
++                            canIncrease: TeamClaude.canStep(thresholdRow.modelData.bucket, 1)
++                            onDecrease: TeamClaude.stepThreshold(thresholdRow.modelData.bucket, -1)
++                            onIncrease: TeamClaude.stepThreshold(thresholdRow.modelData.bucket, 1)
 +                        }
 +                    }
 +                }
@@ -133,8 +117,6 @@ index 10b6c101..71ae2bcd 100644
 +                    required property int index
 +                    width: accountList.width
 +                    account: modelData
-+                    block: TeamClaude.blockOf(index)
-+                    summary: TeamClaude.summaryOf(index)
 +                    accounts: TeamClaude.accounts
 +                }
 +            }
@@ -148,7 +130,7 @@ index 10b6c101..71ae2bcd 100644
              visible: ClaudeAgents.available
              spacing: 4
              clip: true
-@@ -66,12 +175,17 @@ Item {
+@@ -66,12 +153,17 @@ Item {
                  }
              }
          }
@@ -193,10 +175,10 @@ index fc1e6bfd..52c17646 100644
      }
 diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountRow.qml b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountRow.qml
 new file mode 100644
-index 00000000..41567d38
+index 00000000..625ee129
 --- /dev/null
 +++ b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountRow.qml
-@@ -0,0 +1,154 @@
+@@ -0,0 +1,152 @@
 +import qs.services
 +import qs.modules.common
 +import qs.modules.common.widgets
@@ -206,8 +188,6 @@ index 00000000..41567d38
 +Rectangle {
 +    id: root
 +    required property var account
-+    required property var block
-+    required property string summary
 +    required property var accounts
 +
 +    readonly property bool isCurrent: root.account.name === TeamClaude.current
@@ -246,43 +226,43 @@ index 00000000..41567d38
 +            }
 +        }
 +
++        UsageBar {
++            Layout.fillWidth: true
++            label: Translation.tr("Session")
++            fraction: TeamClaude.fractionOf(root.account, "unified5h")
++            detail: TeamClaude.detailOf(root.account, "unified5h") || Translation.tr("no data")
++        }
++        UsageBar {
++            Layout.fillWidth: true
++            label: Translation.tr("Weekly")
++            fraction: TeamClaude.fractionOf(root.account, "unified7d")
++            detail: TeamClaude.detailOf(root.account, "unified7d") || Translation.tr("no data")
++        }
 +        StyledText {
 +            Layout.fillWidth: true
-+            wrapMode: Text.NoWrap
-+            font.family: Appearance.font.family.monospace
-+            font.pixelSize: Appearance.font.pixelSize.small
++            elide: Text.ElideRight
++            font.pixelSize: Appearance.font.pixelSize.smaller
 +            color: Appearance.colors.colSubtext
-+            textFormat: Text.RichText
-+            text: root.block === null ? Translation.tr("no status block") : (root.summary || Translation.tr("no usage data"))
++            text: TeamClaude.usageOf(root.account)
 +        }
 +
 +        RowLayout {
 +            Layout.fillWidth: true
-+            spacing: 4
++            spacing: 8
 +
-+            RippleButton {
-+                implicitWidth: 28
-+                implicitHeight: 28
-+                buttonRadius: Appearance.rounding.small
-+                enabled: !TeamClaude.busy
-+                buttonText: "-"
-+                onClicked: TeamClaude.run("priority", root.account, root.account.priority - 1)
-+                StyledToolTip { text: Translation.tr("More preferred (lower = preferred)") }
-+            }
 +            StyledText {
-+                Layout.preferredWidth: 28
-+                horizontalAlignment: Text.AlignHCenter
-+                color: Appearance.colors.colOnLayer2
-+                text: root.account.priority
++                font.pixelSize: Appearance.font.pixelSize.smaller
++                color: Appearance.colors.colSubtext
++                text: Translation.tr("Prio")
 +            }
-+            RippleButton {
-+                implicitWidth: 28
-+                implicitHeight: 28
-+                buttonRadius: Appearance.rounding.small
-+                enabled: !TeamClaude.busy
-+                buttonText: "+"
-+                onClicked: TeamClaude.run("priority", root.account, root.account.priority + 1)
-+                StyledToolTip { text: Translation.tr("Less preferred (lower = preferred)") }
++            Stepper {
++                value: String(root.account.priority)
++                canDecrease: !TeamClaude.busy
++                canIncrease: !TeamClaude.busy
++                decreaseTip: Translation.tr("More preferred (lower = preferred)")
++                increaseTip: Translation.tr("Less preferred (lower = preferred)")
++                onDecrease: TeamClaude.run("priority", root.account, root.account.priority - 1)
++                onIncrease: TeamClaude.run("priority", root.account, root.account.priority + 1)
 +            }
 +
 +            Item { Layout.fillWidth: true }
@@ -351,38 +331,142 @@ index 00000000..41567d38
 +        }
 +    }
 +}
+diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/Stepper.qml b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/Stepper.qml
+new file mode 100644
+index 00000000..13a7c643
+--- /dev/null
++++ b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/Stepper.qml
+@@ -0,0 +1,52 @@
++import qs.modules.common
++import qs.modules.common.widgets
++import QtQuick
++import QtQuick.Layouts
++
++RowLayout {
++    id: root
++    property string value
++    property bool canDecrease: true
++    property bool canIncrease: true
++    property string decreaseTip
++    property string increaseTip
++    signal decrease()
++    signal increase()
++    spacing: 2
++
++    component StepButton: RippleButton {
++        id: btn
++        property string symbol
++        property string tip
++        Layout.alignment: Qt.AlignVCenter
++        implicitWidth: 24
++        implicitHeight: 24
++        buttonRadius: height / 2
++        contentItem: MaterialSymbol {
++            horizontalAlignment: Text.AlignHCenter
++            verticalAlignment: Text.AlignVCenter
++            text: btn.symbol
++            iconSize: Appearance.font.pixelSize.larger
++            color: Appearance.colors.colOnLayer1
++        }
++        StyledToolTip { text: btn.tip; extraVisibleCondition: btn.tip.length > 0 }
++    }
++
++    StepButton {
++        symbol: "remove"
++        tip: root.decreaseTip
++        enabled: root.canDecrease
++        onClicked: root.decrease()
++    }
++    StyledText {
++        Layout.alignment: Qt.AlignVCenter
++        color: Appearance.colors.colOnLayer1
++        text: root.value
++    }
++    StepButton {
++        symbol: "add"
++        tip: root.increaseTip
++        enabled: root.canIncrease
++        onClicked: root.increase()
++    }
++}
+diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/UsageBar.qml b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/UsageBar.qml
+new file mode 100644
+index 00000000..6e726aff
+--- /dev/null
++++ b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/UsageBar.qml
+@@ -0,0 +1,52 @@
++import qs.modules.common
++import qs.modules.common.widgets
++import QtQuick
++import QtQuick.Layouts
++
++RowLayout {
++    id: root
++    property string label
++    property real fraction: -1
++    property string detail
++    readonly property real shown: Math.max(0, Math.min(1, root.fraction))
++    spacing: 8
++
++    function colorAt(x) {
++        return Qt.hsla((1 - x) * 0.36, 0.65, 0.5, 1);
++    }
++
++    StyledText {
++        Layout.preferredWidth: 52
++        font.pixelSize: Appearance.font.pixelSize.smaller
++        color: Appearance.colors.colSubtext
++        text: root.label
++    }
++    Rectangle {
++        id: track
++        Layout.fillWidth: true
++        Layout.preferredHeight: 8
++        Layout.alignment: Qt.AlignVCenter
++        radius: height / 2
++        color: Appearance.colors.colLayer3
++
++        Rectangle {
++            visible: root.fraction > 0
++            width: Math.max(height, track.width * root.shown)
++            height: track.height
++            radius: height / 2
++            gradient: Gradient {
++                orientation: Gradient.Horizontal
++                GradientStop { position: 0; color: root.colorAt(0) }
++                GradientStop { position: 0.5; color: root.colorAt(root.shown / 2) }
++                GradientStop { position: 1; color: root.colorAt(root.shown) }
++            }
++        }
++    }
++    StyledText {
++        Layout.preferredWidth: 104
++        horizontalAlignment: Text.AlignRight
++        font.pixelSize: Appearance.font.pixelSize.smaller
++        color: Appearance.colors.colOnLayer2
++        text: root.detail
++    }
++}
 diff --git a/dots/.config/quickshell/ii/scripts/claude/teamclaude.sh b/dots/.config/quickshell/ii/scripts/claude/teamclaude.sh
 new file mode 100755
-index 00000000..919fc96a
+index 00000000..bb10387a
 --- /dev/null
 +++ b/dots/.config/quickshell/ii/scripts/claude/teamclaude.sh
-@@ -0,0 +1,20 @@
+@@ -0,0 +1,8 @@
 +#!/usr/bin/env bash
 +set -euo pipefail
 +
 +command -v teamclaude >/dev/null 2>&1 || { echo "teamclaude not found on PATH" >&2; exit 3; }
 +
-+work=$(mktemp -d)
-+trap 'rm -rf "$work"' EXIT
-+
-+fetch() {
-+    timeout 10 teamclaude status "$1" >"$work/$2" 2>&1 || {
-+        [[ -s $work/$2 ]] && cat "$work/$2" || echo "teamclaude status $1 failed"
-+        exit 1
-+    }
-+}
-+fetch --json json
-+fetch --color=always text
-+
-+jq -e '.accounts | type == "array"' "$work/json" >/dev/null 2>&1 || { cat "$work/json"; exit 1; }
-+
-+jq -n --slurpfile status "$work/json" --rawfile text "$work/text" '{status: $status[0], text: $text}'
++out=$(timeout 10 teamclaude status --json 2>&1) || { echo "${out:-teamclaude status failed}"; exit 1; }
++jq -e '.accounts | type == "array"' <<<"$out" >/dev/null 2>&1 || { echo "$out"; exit 1; }
++echo "$out"
 diff --git a/dots/.config/quickshell/ii/services/TeamClaude.qml b/dots/.config/quickshell/ii/services/TeamClaude.qml
 new file mode 100644
-index 00000000..874136cf
+index 00000000..0a4e4f66
 --- /dev/null
 +++ b/dots/.config/quickshell/ii/services/TeamClaude.qml
-@@ -0,0 +1,171 @@
+@@ -0,0 +1,173 @@
 +pragma Singleton
 +pragma ComponentBehavior: Bound
 +
@@ -402,7 +486,6 @@ index 00000000..874136cf
 +    property bool loaded: false
 +    property var status: ({})
 +    property var accounts: []
-+    property var blocks: []
 +    property string error: ""
 +    property string actionError: ""
 +    property bool awaitingPoll: false
@@ -436,19 +519,16 @@ index 00000000..874136cf
 +            root.status = result.status;
 +            result.status.accounts.forEach(a => { a.rowKey = a.name + "|" + (a.orgName ?? ""); });
 +            root.accounts = result.status.accounts;
-+            root.blocks = TC.splitBlocks(result.blocks, result.status.accounts);
 +        } else if (result.kind === "missing") {
 +            root.actionError = "";
 +            root.available = false;
 +            root.stopped = true;
 +            root.accounts = [];
-+            root.blocks = [];
 +        } else {
 +            root.actionError = "";
 +            root.available = true;
 +            root.error = result.message;
 +            root.accounts = [];
-+            root.blocks = [];
 +        }
 +        if (startedAt >= root.actionDoneAt) root.awaitingPoll = false;
 +        if (root.queued) {
@@ -475,16 +555,22 @@ index 00000000..874136cf
 +        return TC.thresholdPercent(root.status, bucket);
 +    }
 +
++    function fractionOf(account, bucket) {
++        const p = TC.bucketPercent(account, bucket);
++        return p === null ? -1 : p / 100;
++    }
++
++    function detailOf(account, bucket) {
++        const p = TC.bucketPercent(account, bucket);
++        return p === null ? "" : Translation.tr("%1% · resets %2").arg(p).arg(TC.resetIn(account, bucket, Date.now()));
++    }
++
++    function usageOf(account) {
++        return TC.usageText(account, Date.now());
++    }
++
 +    function canAct(action, account) {
 +        return !root.busy && TC.actionArgs(action, account, root.accounts, 0) !== null;
-+    }
-+
-+    function blockOf(index) {
-+        return root.blocks[index] ?? null;
-+    }
-+
-+    function summaryOf(index) {
-+        return TC.summaryHtml(root.blocks[index]);
 +    }
 +
 +    function stepThreshold(bucket, delta) {
@@ -556,48 +642,16 @@ index 00000000..874136cf
 +}
 diff --git a/dots/.config/quickshell/ii/services/teamclaude.js b/dots/.config/quickshell/ii/services/teamclaude.js
 new file mode 100644
-index 00000000..ed61e590
+index 00000000..502fd192
 --- /dev/null
 +++ b/dots/.config/quickshell/ii/services/teamclaude.js
-@@ -0,0 +1,120 @@
+@@ -0,0 +1,81 @@
 +function sameAccount(a, b) {
 +    return a.name === b.name && a.orgName === b.orgName;
 +}
 +
 +function isUsable(a) {
 +    return !a.disabled && !a.cordoned;
-+}
-+
-+function stripAnsi(s) {
-+    return String(s).replace(/\x1b\[[0-9;]*m/g, "");
-+}
-+
-+function parseBlocks(text) {
-+    const blocks = [];
-+    let cur = null;
-+    const lines = String(text || "").split("\n");
-+    for (let i = 0; i < lines.length; i++) {
-+        const line = lines[i];
-+        const plainLine = stripAnsi(line);
-+        if (plainLine.trim() === "") { cur = null; continue; }
-+        if (/^(> |  )\S+ \(/.test(plainLine)) {
-+            cur = { header: plainLine.slice(2), lines: [line] };
-+            blocks.push(cur);
-+        } else if (cur) {
-+            cur.lines.push(line);
-+        }
-+    }
-+    return blocks;
-+}
-+
-+function splitBlocks(text, accounts) {
-+    const blocks = parseBlocks(text);
-+    return accounts.map(function (acc) {
-+        const dup = accounts.filter(function (o) { return o.name === acc.name; }).length > 1;
-+        let hits = blocks.filter(function (b) { return b.header.indexOf(acc.name + " (") === 0; });
-+        if (dup) hits = hits.filter(function (b) { return (" " + b.header + " ").indexOf(" " + acc.orgName + " ") >= 0; });
-+        return hits.length === 1 ? hits[0].lines.join("\n") : null;
-+    });
 +}
 +
 +function actionArgs(action, account, accounts, value) {
@@ -631,52 +685,45 @@ index 00000000..ed61e590
 +    if (exitCode === 0) {
 +        try {
 +            const o = JSON.parse(stdout);
-+            if (o && o.status && Array.isArray(o.status.accounts)) return { kind: "ok", status: o.status, blocks: String(o.text || "") };
++            if (o && Array.isArray(o.accounts)) return { kind: "ok", status: o };
 +        } catch (e) {}
 +    }
 +    return { kind: "error", message: String(stdout).trim() };
 +}
 +
-+const ANSI_COLORS = { 31: "#e06c75", 32: "#98c379", 33: "#e5c07b", 34: "#61afef", 35: "#c678dd", 36: "#56b6c2", 37: "#dcdfe4", 90: "#7f848e" };
-+
-+function hex2(n) {
-+    return ("0" + Math.max(0, Math.min(255, n)).toString(16)).slice(-2);
-+}
-+
-+function ansiToHtml(line) {
-+    let color = "", bold = false, dim = false, out = "";
-+    const parts = String(line).split(/\x1b\[([0-9;]*)m/);
-+    for (let i = 0; i < parts.length; i++) {
-+        if (i % 2 === 0) {
-+            if (parts[i] === "") continue;
-+            const text = parts[i].replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/ /g, "&nbsp;");
-+            const c = color || (dim ? "#8a8a8a" : "");
-+            let s = c ? '<span style="color:' + c + '">' + text + "</span>" : text;
-+            if (bold) s = "<b>" + s + "</b>";
-+            out += s;
-+            continue;
-+        }
-+        const codes = parts[i] === "" ? [0] : parts[i].split(";").map(Number);
-+        for (let k = 0; k < codes.length; k++) {
-+            const n = codes[k];
-+            if (n === 0) { color = ""; bold = false; dim = false; }
-+            else if (n === 1) bold = true;
-+            else if (n === 2) dim = true;
-+            else if (n === 22) { bold = false; dim = false; }
-+            else if (n === 39) color = "";
-+            else if (ANSI_COLORS[n]) color = ANSI_COLORS[n];
-+            else if (n === 38 && codes[k + 1] === 2) { color = "#" + hex2(codes[k + 2]) + hex2(codes[k + 3]) + hex2(codes[k + 4]); k += 4; }
-+        }
-+    }
-+    return out;
-+}
-+
-+function summaryHtml(block) {
-+    return String(block || "").split("\n").filter(function (l) {
-+        return /^\s*(Session|Weekly|Usage)\s/.test(stripAnsi(l));
-+    }).map(ansiToHtml).join("<br>");
-+}
-+
 +function stepPercent(value, delta) {
 +    return Math.max(1, Math.min(100, Math.round((value + delta) * 10) / 10));
++}
++
++function bucketPercent(account, bucket) {
++    const v = account.quota ? account.quota[bucket] : null;
++    return v === null || v === undefined ? null : Math.round(v * 100);
++}
++
++function formatDuration(ms) {
++    const m = Math.max(0, Math.round(ms / 60000));
++    const d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60);
++    if (d > 0) return d + "d" + h + "h";
++    if (h > 0) return h + "h" + (m % 60) + "m";
++    return m + "m";
++}
++
++function resetIn(account, bucket, now) {
++    const t = account.quota ? account.quota[bucket + "Reset"] : null;
++    return t ? formatDuration(t - now) : "";
++}
++
++function formatTokens(n) {
++    return n >= 1000 ? Math.round(n / 100) / 10 + "k" : String(n);
++}
++
++function usageText(account, now) {
++    const u = account.usage;
++    if (!u) return "";
++    let s = u.totalRequests + " req, " + formatTokens(u.totalInputTokens + u.totalOutputTokens) + " tok";
++    if (u.lastUsed) {
++        const sec = Math.max(0, Math.round((now - Date.parse(u.lastUsed)) / 1000));
++        s += ", last " + (sec < 60 ? sec + "s" : formatDuration(sec * 1000)) + " ago";
++    }
++    return s;
 +}

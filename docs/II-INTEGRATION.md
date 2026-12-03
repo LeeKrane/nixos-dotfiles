@@ -300,8 +300,8 @@ bash -c 'f=~/.config/illogical-impulse/config.json; jq --indent 4 ".sidebar.tran
 ### `04-agents`
 
 New work, not from the fork: the left-sidebar Agents tab (usage under
-"Claude Code" below), including an Accounts section that shows `teamclaude status`
-per account with priority, cordon, disable and per-bucket threshold actions
+"Claude Code" below), including an Accounts section that shows each account's
+session and weekly usage bars, request/token counts, priority, cordon, disable and per-bucket threshold actions
 (`0005`, CLI only). Tests, runnable against the clone
 (default) or a built source:
 

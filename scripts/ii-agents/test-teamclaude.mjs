@@ -13,56 +13,34 @@ const plain = v => JSON.parse(JSON.stringify(v));
 
 const acc = (name, orgName, extra = {}) => ({ name, orgName, disabled: false, cordoned: false, priority: 0, ...extra });
 
-test("splitBlocks aligns blocks to JSON order when the current account is listed first", () => {
-    const text = "> b (oauth, prio 1) ok O\n  5h 10%\n\n  a (oauth, prio 0) ok O\n  5h 20%\n";
-    const r = plain(T.splitBlocks(text, [acc("a", "O"), acc("b", "O")]));
-    assert.match(r[0], /^ {2}a \(/);
-    assert.match(r[1], /^> b \(/);
-    assert.match(r[1], /5h 10%/);
+const ago = (ms) => new Date(NOW - ms).toISOString();
+const NOW = Date.parse("2026-12-04T00:00:00Z");
+
+test("bucketPercent rounds the quota fraction and is null without data", () => {
+    assert.equal(T.bucketPercent({ quota: { unified5h: 0.077 } }, "unified5h"), 8);
+    assert.equal(T.bucketPercent({ quota: { unified5h: 0 } }, "unified5h"), 0);
+    assert.equal(T.bucketPercent({ quota: { unified5h: null } }, "unified5h"), null);
+    assert.equal(T.bucketPercent({}, "unified5h"), null);
 });
 
-test("splitBlocks gives null for a missing account", () => {
-    const text = "> a (oauth, prio 0) ok O\n  x\n";
-    const r = plain(T.splitBlocks(text, [acc("a", "O"), acc("zz", "O")]));
-    assert.ok(r[0]);
-    assert.equal(r[1], null);
+test("formatDuration uses d/h, h/m or m", () => {
+    assert.equal(T.formatDuration(41 * 60000), "41m");
+    assert.equal(T.formatDuration((2 * 60 + 7) * 60000), "2h7m");
+    assert.equal(T.formatDuration((6 * 1440 + 60) * 60000), "6d1h");
+    assert.equal(T.formatDuration(-5000), "0m");
 });
 
-test("splitBlocks separates duplicate names by org on the header line", () => {
-    const text = "> a (oauth, prio 0) ok o1\n  one\n\n  a (oauth, prio 0) ok o2\n  two\n";
-    const r = plain(T.splitBlocks(text, [acc("a", "o2"), acc("a", "o1")]));
-    assert.match(r[0], /two/);
-    assert.match(r[1], /one/);
+test("resetIn is empty without a reset time", () => {
+    assert.equal(T.resetIn({ quota: { unified5hReset: NOW + 41 * 60000 } }, "unified5h", NOW), "41m");
+    assert.equal(T.resetIn({ quota: { unified5hReset: null } }, "unified5h", NOW), "");
 });
 
-test("splitBlocks gives null for indistinguishable duplicates", () => {
-    const text = "> a (oauth, prio 0) ok\n  one\n\n  a (oauth, prio 0) ok\n  two\n";
-    const r = plain(T.splitBlocks(text, [acc("a", "o1"), acc("a", "o2")]));
-    assert.deepEqual(r, [null, null]);
-});
-
-const ESC = String.fromCharCode(27);
-const c = (code, s) => `${ESC}[${code}m${s}${ESC}[0m`;
-
-test("splitBlocks matches colored headers and keeps the colors", () => {
-    const text = `${c(36, ">")} ${c(1, "a")} ${c(2, "(oauth, prio 0)")} ok O\n  ${c(2, "Session")} x\n`;
-    const r = plain(T.splitBlocks(text, [acc("a", "O")]));
-    assert.ok(r[0].includes(ESC));
-});
-
-test("summaryHtml keeps only Session, Weekly and Usage lines, colored and escaped", () => {
-    const block = [`> a (oauth, prio 0) ok O`, `  ${c(2, "Session")} [${c("38;2;35;209;96", "█")}] 80% <b>`, "  Login   refresh", "  Weekly  [██] 86%", "  Usage   1 req & more"].join("\n");
-    const h = T.summaryHtml(block);
-    assert.equal(h.split("<br>").length, 3);
-    assert.ok(h.includes("color:#23d160"));
-    assert.ok(h.includes("&lt;b&gt;"));
-    assert.ok(h.includes("&amp;"));
-    assert.ok(!h.includes("Login"));
-    assert.ok(!h.includes(ESC));
-});
-
-test("summaryHtml is empty without matching lines", () => {
-    assert.equal(T.summaryHtml("> a (x)\n  Login y"), "");
+test("usageText joins requests, tokens and age", () => {
+    const u = { totalRequests: 136, totalInputTokens: 410, totalOutputTokens: 57090, lastUsed: ago(47000) };
+    assert.equal(T.usageText({ usage: u }, NOW), "136 req, 57.5k tok, last 47s ago");
+    assert.equal(T.usageText({ usage: { ...u, totalRequests: 0, totalInputTokens: 0, totalOutputTokens: 0, lastUsed: null } }, NOW), "0 req, 0 tok");
+    assert.equal(T.usageText({ usage: { ...u, lastUsed: ago(14 * 60000) } }, NOW).endsWith("last 14m ago"), true);
+    assert.equal(T.usageText({}, NOW), "");
 });
 
 test("stepPercent clamps to 1-100 and keeps one decimal", () => {
@@ -116,11 +94,8 @@ test("thresholdPercent resolves bucket, default, then global, without float nois
 
 test("parseResult classifies exit code and payload", () => {
     assert.deepEqual(plain(T.parseResult(3, "")), { kind: "missing" });
-    const ok = plain(T.parseResult(0, JSON.stringify({ status: { accounts: [] }, text: "t" })));
-    assert.equal(ok.kind, "ok");
-    assert.equal(ok.blocks, "t");
+    assert.equal(T.parseResult(0, JSON.stringify({ accounts: [] })).kind, "ok");
     assert.equal(T.parseResult(0, '{"error":"x"}').kind, "error");
-    assert.equal(T.parseResult(0, JSON.stringify({ status: {}, text: "t" })).kind, "error");
     const e = plain(T.parseResult(1, "Cannot connect to localhost"));
     assert.equal(e.kind, "error");
     assert.equal(e.message, "Cannot connect to localhost");

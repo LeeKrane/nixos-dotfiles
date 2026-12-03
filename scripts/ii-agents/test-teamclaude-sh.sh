@@ -18,17 +18,13 @@ rc_of() { set +e; run >/dev/null 2>&1; rc=$?; set -e; echo "$rc"; }
 
 command cat > "$work/bin/teamclaude" <<'FAKE'
 #!/usr/bin/env bash
-case "$*" in
-    "status --json") echo '{"currentAccount":"a","accounts":[{"name":"a"},{"name":"b"}]}' ;;
-    "status --color=always") printf '> a (oauth, prio 0) ok\n  5h 10%%\n\n  b (oauth, prio 1) ok\n  5h 20%%\n' ;;
-    *) exit 9 ;;
-esac
+[[ $* == "status --json" ]] || exit 9
+echo '{"currentAccount":"a","accounts":[{"name":"a"},{"name":"b"}]}'
 FAKE
 chmod +x "$work/bin/teamclaude"
 
 out=$(run)
-check "success lists both accounts" 2 "$(jq '.status.accounts | length' <<<"$out")"
-check "success carries the status text" "true" "$(jq '.text | contains("5h 20%")' <<<"$out")"
+check "success lists both accounts" 2 "$(jq '.accounts | length' <<<"$out")"
 
 printf '#!/usr/bin/env bash\necho "Cannot connect to localhost:3456" >&2\nexit 1\n' > "$work/bin/teamclaude"
 check "failing status exits 1" 1 "$(rc_of)"
