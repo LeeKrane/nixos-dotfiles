@@ -1,0 +1,271 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: krane <chris@krane.dev>
+Date: Thu, 3 Dec 2026 17:23:21 +0100
+Subject: [PATCH] bar: add pending updates badge
+
+---
+ .../ii/modules/ii/bar/BarContent.qml          | 65 ++++++++++++++++
+ .../ii/modules/ii/bar/BarIconPopout.qml       | 39 +++++++++-
+ .../ii/scripts/dotfiles/update-status.sh      | 34 ++++++++
+ .../ii/services/DotfilesUpdates.qml           | 78 +++++++++++++++++++
+ 4 files changed, 215 insertions(+), 1 deletion(-)
+ create mode 100755 dots/.config/quickshell/ii/scripts/dotfiles/update-status.sh
+ create mode 100644 dots/.config/quickshell/ii/services/DotfilesUpdates.qml
+
+diff --git a/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml b/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml
+index 6ef835f9..c0297b06 100644
+--- a/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml
++++ b/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml
+@@ -340,6 +340,71 @@ Item { // Bar content region
+                 property real realSpacing: 0
+                 spacing: 0
+ 
++                Revealer {
++                    reveal: DotfilesUpdates.count > 0
++                    Layout.alignment: Qt.AlignVCenter
++                    Layout.rightMargin: reveal ? popoutIconsRow.realSpacing : 0
++                    RippleButton {
++                        id: updatesButton
++                        readonly property bool open: GlobalStates.barPopout === "updates" && GlobalStates.barPopoutScreen === QsWindow.window?.screen.name
++                        implicitWidth: updatesIcon.implicitWidth + 10 * 2
++                        implicitHeight: updatesIcon.implicitHeight + 5 * 2
++                        buttonRadius: Appearance.rounding.full
++                        toggled: open
++                        colBackgroundToggled: Appearance.colors.colSecondaryContainer
++                        colBackgroundToggledHover: Appearance.colors.colSecondaryContainerHover
++                        colRippleToggled: Appearance.colors.colSecondaryContainerActive
++                        opacity: DotfilesUpdates.stale ? 0.5 : 1
++
++                        onClicked: {
++                            if (DotfilesUpdates.count === 1) {
++                                Quickshell.execDetached(["xdg-open", DotfilesUpdates.items[0].url]);
++                                return;
++                            }
++                            if (open) {
++                                GlobalStates.barPopout = "";
++                                return;
++                            }
++                            const p = updatesButton.mapToItem(null, 0, 0);
++                            GlobalStates.barPopoutScreen = QsWindow.window.screen.name;
++                            GlobalStates.barPopoutAnchor = { x: p.x, y: p.y, width: updatesButton.width, height: updatesButton.height };
++                            GlobalStates.sidebarRightOpen = false;
++                            GlobalStates.barPopout = "updates";
++                        }
++
++                        MaterialSymbol {
++                            id: updatesIcon
++                            anchors.centerIn: parent
++                            text: DotfilesUpdates.anyFailing ? "dns" : "system_update"
++                            iconSize: Appearance.font.pixelSize.larger
++                            color: DotfilesUpdates.critical ? Appearance.m3colors.m3error : updatesButton.open ? Appearance.m3colors.m3onSecondaryContainer : Appearance.colors.colOnLayer0
++
++                            Rectangle {
++                                anchors {
++                                    right: parent.right
++                                    top: parent.top
++                                }
++                                radius: Appearance.rounding.full
++                                color: Appearance.colors.colOnLayer0
++                                implicitHeight: Math.max(updatesCount.implicitWidth, updatesCount.implicitHeight)
++                                implicitWidth: implicitHeight
++                                StyledText {
++                                    id: updatesCount
++                                    anchors.centerIn: parent
++                                    font.pixelSize: Appearance.font.pixelSize.smallest
++                                    color: Appearance.colors.colLayer0
++                                    text: DotfilesUpdates.count
++                                }
++                            }
++                        }
++
++                        StyledToolTip {
++                            text: DotfilesUpdates.items.map(i => i.label).join("\n")
++                                + (DotfilesUpdates.stale ? "\n" + Translation.tr("last successful check") + " " + Qt.formatTime(DotfilesUpdates.lastSuccess, "hh:mm") : "")
++                        }
++                    }
++                }
++
+                 Revealer {
+                     reveal: !!Audio.sink
+                     Layout.alignment: Qt.AlignVCenter
+diff --git a/dots/.config/quickshell/ii/modules/ii/bar/BarIconPopout.qml b/dots/.config/quickshell/ii/modules/ii/bar/BarIconPopout.qml
+index 63286ad8..ff619872 100644
+--- a/dots/.config/quickshell/ii/modules/ii/bar/BarIconPopout.qml
++++ b/dots/.config/quickshell/ii/modules/ii/bar/BarIconPopout.qml
+@@ -141,7 +141,8 @@ Scope {
+                                 network: networkComp,
+                                 bluetooth: bluetoothComp,
+                                 speaker: speakerComp,
+-                                mic: micComp
++                                mic: micComp,
++                                updates: updatesComp
+                             })[GlobalStates.barPopout]
+                         }
+                     }
+@@ -196,6 +197,42 @@ Scope {
+             VolumeDialogContent { isSink: true; topInset: 0 }
+         }
+     }
++    Component {
++        id: updatesComp
++        ColumnLayout {
++            spacing: 4
++            StyledText {
++                Layout.fillWidth: true
++                text: Translation.tr("Pending updates")
++                font.pixelSize: Appearance.font.pixelSize.larger
++                color: Appearance.colors.colOnSurfaceVariant
++            }
++            Repeater {
++                model: DotfilesUpdates.items
++                RippleButton {
++                    id: row
++                    required property var modelData
++                    Layout.fillWidth: true
++                    implicitHeight: 40
++                    buttonRadius: Appearance.rounding.small
++                    onClicked: {
++                        Quickshell.execDetached(["xdg-open", row.modelData.url]);
++                        root.close();
++                    }
++                    StyledText {
++                        anchors {
++                            verticalCenter: parent.verticalCenter
++                            left: parent.left
++                            leftMargin: 12
++                        }
++                        text: row.modelData.label
++                        color: row.modelData.critical ? Appearance.m3colors.m3error : Appearance.colors.colOnLayer1
++                    }
++                }
++            }
++            Item { Layout.fillHeight: true }
++        }
++    }
+     Component {
+         id: micComp
+         ColumnLayout {
+diff --git a/dots/.config/quickshell/ii/scripts/dotfiles/update-status.sh b/dots/.config/quickshell/ii/scripts/dotfiles/update-status.sh
+new file mode 100755
+index 00000000..016a9d3c
+--- /dev/null
++++ b/dots/.config/quickshell/ii/scripts/dotfiles/update-status.sh
+@@ -0,0 +1,34 @@
++#!/usr/bin/env bash
++set -euo pipefail
++shopt -s inherit_errexit
++
++API_URL=${API_URL:-https://api.github.com}
++REPO=${REPO:-LeeKrane/nixos-dotfiles}
++
++get() {
++    local body
++    body=$(curl -fsS --max-time 20 "$API_URL/repos/$REPO$1")
++    jq -e 'type == "array"' >/dev/null <<<"$body" || { echo "$1 did not return an array" >&2; return 1; }
++    printf '%s' "$body"
++}
++
++prs=$(get "/pulls?state=open&per_page=100" | jq -c --arg repo "$REPO" '
++    [.[] | select(.head.repo.full_name == $repo)
++        | (.head.ref | if . == "ci/flake-update-servers" then "servers"
++            elif . == "ci/flake-update-desktops" then "desktops"
++            elif startswith("dependabot/") then "dependabot"
++            else empty end) as $lane
++        | {lane: $lane, number: .number, url: .html_url,
++           gateFailing: ($lane != "dependabot" and (.title | startswith("[gate failing]")))}]')
++
++markers=$(get "/issues?labels=server-upgrade&state=open&per_page=100" |
++    jq -r '.[] | select(has("pull_request") | not) | "\(.number) \(.html_url)"' |
++    while read -r n url; do
++        get "/issues/$n/comments?per_page=100" | jq -c --arg url "$url" '
++            [.[] | (.body // "" | capture("<!-- server-upgrade host=(?<host>[^ ]+) sha=(?<sha>[^ ]+) status=(?<status>failed|recovered) -->"))
++                + {at: .created_at, issueUrl: $url}]'
++    done | jq -cs 'add // []')
++
++jq -cn --argjson prs "$prs" --argjson markers "$markers" '
++    {prs: $prs,
++     failing: ($markers | sort_by(.at) | group_by(.host) | map(last) | map(select(.status == "failed")) | map({host, sha, issueUrl}))}'
+diff --git a/dots/.config/quickshell/ii/services/DotfilesUpdates.qml b/dots/.config/quickshell/ii/services/DotfilesUpdates.qml
+new file mode 100644
+index 00000000..4233eea2
+--- /dev/null
++++ b/dots/.config/quickshell/ii/services/DotfilesUpdates.qml
+@@ -0,0 +1,78 @@
++pragma Singleton
++pragma ComponentBehavior: Bound
++
++import qs.modules.common
++import qs.modules.common.functions
++import QtQuick
++import Quickshell
++import Quickshell.Io
++
++Singleton {
++    id: root
++
++    property var prs: []
++    property var failing: []
++    property bool stale: false
++    property date lastSuccess: new Date(0)
++
++    readonly property var items: prs.map(p => ({
++        label: (p.lane === "servers" ? Translation.tr("Server update") : p.lane === "desktops" ? Translation.tr("Desktop update") : Translation.tr("Actions bump"))
++            + " #" + p.number + (p.gateFailing ? " (" + Translation.tr("gate failing") + ")" : ""),
++        url: p.url,
++        critical: p.gateFailing
++    })).concat(failing.map(f => ({
++        label: f.host + " " + Translation.tr("failed") + " " + f.sha.slice(0, 7),
++        url: f.issueUrl,
++        critical: true
++    })))
++    readonly property int count: items.length
++    readonly property bool anyFailing: failing.length > 0
++    readonly property bool critical: items.some(i => i.critical)
++
++    readonly property string scriptPath: FileUtils.trimFileProtocol(`${Directories.scriptPath}/dotfiles/update-status.sh`)
++
++    function handleResult(exitCode, stdout) {
++        if (exitCode === 0) {
++            try {
++                const data = JSON.parse(stdout);
++                root.prs = data.prs;
++                root.failing = data.failing;
++                root.stale = false;
++                root.lastSuccess = new Date();
++                return;
++            } catch (e) {}
++        }
++        root.stale = true;
++    }
++
++    Timer {
++        interval: 900000
++        repeat: true
++        running: true
++        triggeredOnStart: true
++        onTriggered: {
++            if (proc.running) return;
++            proc.pendingParts = 2;
++            proc.running = true;
++        }
++    }
++
++    Process {
++        id: proc
++        property int pendingParts: 0
++        property int exitCode: 0
++        function partDone() {
++            proc.pendingParts -= 1;
++            if (proc.pendingParts === 0) root.handleResult(proc.exitCode, out.text);
++        }
++        command: ["bash", root.scriptPath]
++        stdout: StdioCollector {
++            id: out
++            onStreamFinished: proc.partDone()
++        }
++        onExited: (exitCode, exitStatus) => {
++            proc.exitCode = exitCode;
++            proc.partDone();
++        }
++    }
++}

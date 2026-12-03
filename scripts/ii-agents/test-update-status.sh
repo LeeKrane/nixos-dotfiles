@@ -11,7 +11,7 @@ check() {
 }
 
 mkdir -p "$work/bin" "$work/fix"
-# curl stub: answers from $FIX/<path>.json; $FIX/fail makes every call exit 22.
+# curl stub: answers from $FIX/<path>.json; $FIX/fail makes every call exit 22, $FIX/<path>.fail that call only.
 command cat > "$work/bin/curl" <<'EOF'
 #!/usr/bin/env bash
 [[ -e $FIX/fail ]] && exit 22
@@ -24,6 +24,7 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 key=$(printf '%s' "${url#https://api.test}" | tr -c 'A-Za-z0-9' _)
+[[ -e $FIX/$key.fail ]] && exit 22
 if [[ -f $FIX/$key.json ]]; then command cat "$FIX/$key.json"; else echo '[]'; fi
 EOF
 chmod +x "$work/bin/curl"
@@ -66,6 +67,14 @@ touch "$work/fix/fail"
 run
 check "curl failure exits non-zero" true "$([[ $status -ne 0 ]] && echo true || echo false)"
 check "curl failure leaves stdout empty" "" "$out"
+
+reset
+fx "$ISSUES" "[$(issue 1),$(issue 2)]"
+fx "$(comments 2)" "[$(marker tarronax s2 failed 2026-01-02T00:00:00Z)]"
+touch "$work/fix/$(printf '%s' "$(comments 1)" | tr -c 'A-Za-z0-9' _).fail"
+run
+check "failed comments call for one issue exits non-zero" true "$([[ $status -ne 0 ]] && echo true || echo false)"
+check "failed comments call for one issue leaves stdout empty" "" "$out"
 
 reset
 fx "$PULLS" '{}'

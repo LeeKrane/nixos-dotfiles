@@ -256,7 +256,7 @@ is lost.
 
 `patches/ii/` holds one `git format-patch` series per sub-project:
 `01-fixes`, `02-translator`, `04-agents`, `05-settings`, `06-notifications`,
-`07-idle`, `08-bar-popouts`, `09-end4pc-fixes`, `10-icon-picker` and `11-lock`. `lib/mk-host.nix` applies
+`07-idle`, `08-bar-popouts`, `09-end4pc-fixes`, `10-icon-picker`, `11-lock` and `12-update-badge`. `lib/mk-host.nix` applies
 them with `applyPatches`, after `patches/illogical-flake-cheatsheet-fkeys.patch`,
 to build the `dots-hyprland-patched` source the soymou module copies:
 directories in
@@ -365,6 +365,10 @@ Lock screen fixes (pctrade/end4-pC#72) and a main-monitor setting.
 - `0002`: lock moves each monitor to the nearest empty workspace. Window counts, monitors and workspace rules come from one `hyprctl` snapshot taken at lock time. Workspaces pinned by a monitor or persistent rule are skipped. If the snapshot fails, the lock still moves monitors, using `HyprlandData` and no rules, or the far workspace `2147483647 - n` when `HyprlandData` is empty.
 - `0003` to `0005`: the prompt, clock and weather show on one monitor, `GlobalStates.lockPromptScreen`, set only while the ii lock is locked: `lock.mainMonitor` (Settings, Hyprland, Displays, the selected monitor's "Main monitor" row, below "Enabled") if connected, else the first screen. The choice follows `Quickshell.screens`. Other monitors show the wallpaper only. `LockSurface` stays loaded on every monitor at zero opacity there, so typing on any monitor reaches the password field. `LockScreen.promptScreen` defaults to every screen and only `Lock.qml` sets it, so the waffle lock is unchanged.
 - `0006`: a `MouseArea` stops clicks, hover and wheel reaching the hidden lock surface on screens without the prompt.
+
+### `12-update-badge`
+
+Bar badge for pending updates, shown only when something is open: a `ci/flake-update-servers`, `ci/flake-update-desktops` or `dependabot/*` PR in `LeeKrane/nixos-dotfiles`, or a host whose newest `server-upgrade` marker across open issues is `failed`. `scripts/dotfiles/update-status.sh` polls the unauthenticated GitHub API (no pagination, 100 per call) and prints one JSON object; `services/DotfilesUpdates.qml` runs it at startup and every 15 minutes and keeps the last result, dimmed, when a poll fails. One item opens its URL on click, several open a `BarIconPopout` list. Horizontal bar only. Test: `bash scripts/ii-agents/test-update-status.sh [<ii root>]`.
 
 ### Workflow
 
