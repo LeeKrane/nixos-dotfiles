@@ -4,19 +4,19 @@ Date: Thu, 3 Dec 2026 17:23:21 +0100
 Subject: [PATCH] bar: add pending updates badge
 
 ---
- .../ii/modules/ii/bar/BarContent.qml          | 65 ++++++++++++++++
+ .../ii/modules/ii/bar/BarContent.qml          | 66 ++++++++++++++++
  .../ii/modules/ii/bar/BarIconPopout.qml       | 39 +++++++++-
  .../ii/scripts/dotfiles/update-status.sh      | 34 ++++++++
  .../ii/services/DotfilesUpdates.qml           | 78 +++++++++++++++++++
- 4 files changed, 215 insertions(+), 1 deletion(-)
+ 4 files changed, 216 insertions(+), 1 deletion(-)
  create mode 100755 dots/.config/quickshell/ii/scripts/dotfiles/update-status.sh
  create mode 100644 dots/.config/quickshell/ii/services/DotfilesUpdates.qml
 
 diff --git a/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml b/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml
-index 6ef835f9..c0297b06 100644
+index 6ef835f9..94503f5b 100644
 --- a/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml
 +++ b/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml
-@@ -340,6 +340,71 @@ Item { // Bar content region
+@@ -340,6 +340,72 @@ Item { // Bar content region
                  property real realSpacing: 0
                  spacing: 0
  
@@ -78,7 +78,8 @@ index 6ef835f9..c0297b06 100644
 +                            }
 +                        }
 +
-+                        StyledToolTip {
++                        PopupToolTip {
++                            anchorEdges: (!Config.options.bar.bottom && !Config.options.bar.vertical) ? Edges.Bottom : Edges.Top
 +                            text: DotfilesUpdates.items.map(i => i.label).join("\n")
 +                                + (DotfilesUpdates.stale ? "\n" + Translation.tr("last successful check") + " " + Qt.formatTime(DotfilesUpdates.lastSuccess, "hh:mm") : "")
 +                        }
