@@ -4,31 +4,32 @@ Date: Wed, 2 Dec 2026 22:36:22 +0100
 Subject: [PATCH] agents: add teamclaude accounts section
 
 ---
- .../ii/modules/ii/sidebarLeft/Agents.qml      | 108 +++++++++++
+ .../ii/modules/ii/sidebarLeft/Agents.qml      | 128 ++++++++++++-
  .../ii/sidebarLeft/SidebarLeftContent.qml     |   8 +
  .../ii/sidebarLeft/agents/AccountRow.qml      | 154 ++++++++++++++++
  .../ii/scripts/claude/teamclaude.sh           |  20 ++
  .../quickshell/ii/services/TeamClaude.qml     | 171 ++++++++++++++++++
  .../quickshell/ii/services/teamclaude.js      | 120 ++++++++++++
- 6 files changed, 581 insertions(+)
+ 6 files changed, 594 insertions(+), 7 deletions(-)
  create mode 100644 dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountRow.qml
  create mode 100755 dots/.config/quickshell/ii/scripts/claude/teamclaude.sh
  create mode 100644 dots/.config/quickshell/ii/services/TeamClaude.qml
  create mode 100644 dots/.config/quickshell/ii/services/teamclaude.js
 
 diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/Agents.qml b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/Agents.qml
-index 10b6c101..1aef84e0 100644
+index 10b6c101..71ae2bcd 100644
 --- a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/Agents.qml
 +++ b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/Agents.qml
-@@ -12,6 +12,7 @@ Item {
+@@ -12,6 +12,8 @@ Item {
      objectName: "claudeAgentsTab"
      property bool detached: false
      property bool pinned: false
 +    property bool accountsOpen: true
++    readonly property bool placeholderShown: !ClaudeAgents.available || (ClaudeAgents.loaded && ClaudeAgents.sessions.length === 0)
      readonly property int needYouCount: ClaudeAgents.sessions.filter(s => ClaudeAgents.statusOf(s) === "waiting").length
  
      ColumnLayout {
-@@ -42,6 +43,113 @@ Item {
+@@ -42,10 +44,117 @@ Item {
              text: ClaudeAgents.error
          }
  
@@ -142,6 +143,35 @@ index 10b6c101..1aef84e0 100644
          StyledListView {
              id: sessionList
              Layout.fillWidth: true
+-            Layout.fillHeight: true
++            Layout.fillHeight: !root.placeholderShown
+             visible: ClaudeAgents.available
+             spacing: 4
+             clip: true
+@@ -66,12 +175,17 @@ Item {
+                 }
+             }
+         }
+-    }
+ 
+-    PagePlaceholder {
+-        shown: !ClaudeAgents.available || (ClaudeAgents.loaded && ClaudeAgents.sessions.length === 0)
+-        icon: "smart_toy"
+-        title: ClaudeAgents.available ? Translation.tr("No Claude Code sessions") : Translation.tr("Claude Code not found")
+-        description: ClaudeAgents.available ? Translation.tr("Sessions started in a terminal or with claude --bg show up here") : Translation.tr("claude is not on the shell's PATH")
++        Item {
++            Layout.fillWidth: true
++            Layout.fillHeight: root.placeholderShown
++
++            PagePlaceholder {
++                shown: root.placeholderShown
++                icon: "smart_toy"
++                title: ClaudeAgents.available ? Translation.tr("No Claude Code sessions") : Translation.tr("Claude Code not found")
++                description: ClaudeAgents.available ? Translation.tr("Sessions started in a terminal or with claude --bg show up here") : Translation.tr("claude is not on the shell's PATH")
++            }
++        }
+     }
+ }
 diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/SidebarLeftContent.qml b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/SidebarLeftContent.qml
 index fc1e6bfd..52c17646 100644
 --- a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/SidebarLeftContent.qml
@@ -163,7 +193,7 @@ index fc1e6bfd..52c17646 100644
      }
 diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountRow.qml b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountRow.qml
 new file mode 100644
-index 00000000..70e6f095
+index 00000000..41567d38
 --- /dev/null
 +++ b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountRow.qml
 @@ -0,0 +1,154 @@
