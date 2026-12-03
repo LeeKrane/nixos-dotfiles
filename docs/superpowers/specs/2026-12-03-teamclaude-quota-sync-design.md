@@ -6,7 +6,7 @@ Every desktop and taragarmr run their own teamclaude proxy over the same Claude 
 
 ## Goals
 
-- Each quota reading taken on any participating host reaches every other participating host within about 20 s.
+- Each quota reading taken on any participating host reaches every other participating host within about 12 s.
 - The local teamclaude applies those readings, so its status output and its account switching use fleet-wide quota.
 - Each host keeps working on its own when the hub or wg0 is down: local proxy, local readings, last merged state.
 
@@ -60,12 +60,12 @@ Only readings with a value travel. A window clearing at its reset is not a readi
 ### Agent
 
 1. Every 6 s, read `GET http://127.0.0.1:3456/teamclaude/status`. A reading with a value is *new* when its `seenAt` is newer than the last one sent for that `(account, bucket)`.
-2. Talk to the hub when there are new readings, and otherwise every 15 s: `POST /sync` with the new readings (possibly none). The reply is the full merged state.
+2. After each local read, `POST /sync` to the hub with the new readings (possibly none). The reply is the full merged state.
 3. For each reading in the reply whose `reset` is still in the future and whose `seenAt` is newer than the local one, call the inject endpoint on the local proxy. An account the local proxy doesn't know is logged once per name, then skipped.
 4. Hub unreachable: keep reading locally; the next successful sync sends the latest reading per `(account, bucket)` that the hub doesn't have yet. Nothing else is buffered.
 5. All HTTP via `node:http`, not `fetch`: teamclaude refuses control POSTs that carry `Origin` or a cross-site `sec-fetch-site` (server.js ~941, ~1796).
 
-Traffic per host: about 1 KB per 15 s when idle.
+Traffic per host: about 1 KB per 6 s when idle.
 
 ### Hub
 
