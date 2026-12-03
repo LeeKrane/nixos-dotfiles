@@ -32,7 +32,7 @@ lint:
 test:
     #!/usr/bin/env bash
     set -u
-    nix shell --inputs-from . nixpkgs#curl nixpkgs#jq nixpkgs#gawk -c bash -c 'failed=; for t in scripts/tests/*-test.sh; do bash "$t" || failed="$failed $t"; done; [ -z "$failed" ] || { echo "failed:$failed" >&2; exit 1; }'
+    nix shell --inputs-from . nixpkgs#curl nixpkgs#jq nixpkgs#gawk nixpkgs#nodejs_22 -c bash -c 'failed=; for t in scripts/tests/*-test.sh; do bash "$t" || failed="$failed $t"; done; [ -z "$failed" ] || { echo "failed:$failed" >&2; exit 1; }'
 
 # CI's lint job, scripts/lint.sh then just test, needs local Nix. Host evals and flake check: just check.
 ci:

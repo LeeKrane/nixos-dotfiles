@@ -55,6 +55,8 @@ jobs:
         run: nix shell --inputs-from . nixpkgs#jq -c bash scripts/tests/update-select-lanes-test.sh
       - name: update-pr-body tests
         run: nix shell --inputs-from . nixpkgs#jq -c bash scripts/tests/update-pr-body-test.sh
+      - name: teamclaude-quota-sync tests
+        run: nix shell --inputs-from . nixpkgs#nodejs_22 -c bash scripts/tests/teamclaude-quota-sync-test.sh
 
   # Same ref as the eval jobs: under workflow_call github.ref is the caller's ref, not inputs.ref.
   hosts:
