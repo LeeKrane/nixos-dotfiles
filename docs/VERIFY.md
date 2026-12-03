@@ -47,6 +47,8 @@ Every host autologins into Hyprland (`initial_session` in `modules/nixos/desktop
 | Proton Drive mounted | `systemctl --user status proton-drive-mount` | All |
 | teamclaude proxy running with at least one seat (none yet: `teamclaude login` once per seat) | `systemctl --user status teamclaude; teamclaude status` | All |
 | teamclaude-warmup running, one window per seat started at its offset | `systemctl --user status teamclaude-warmup; journalctl --user -u teamclaude-warmup -n 20` | taragarmr |
+| teamclaude-quota-sync agent running (`teamclaude-sync` section; code in `scripts/teamclaude-quota-sync/`, merges the newest quota reading per account across hosts via the taragarmr hub on wg0:37880 and injects it into the local proxy) | `systemctl --user status teamclaude-quota-sync; journalctl --user -u teamclaude-quota-sync -n 20` | taragarmr and desktops with the section |
+| teamclaude-quota-sync-hub running | `systemctl status teamclaude-quota-sync-hub` | taragarmr, with the section |
 | wg0 up, peer has a recent handshake | `sudo wg show wg0` | Hosts with a `wireguard:` section in `secrets/<host>.yaml` |
 | wg0 has this host's tunnel address | `ip -br addr show wg0` | Hosts with a `wireguard:` section in `secrets/<host>.yaml` |
 

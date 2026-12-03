@@ -8,9 +8,10 @@ const digest = (s) => createHash('sha256').update(s).digest();
 
 export function startHub({host, port, token, stateFile, now = Date.now}) {
   let state = {};
-  try { state = JSON.parse(readFileSync(stateFile, 'utf8')); } catch (e) { console.error('hub: starting with empty state:', e.message); }
-  if (typeof state !== 'object' || state === null || Array.isArray(state)) state = {};
-  state = mergeReadings({}, stateReadings(state), Infinity).state;
+  try {
+    state = JSON.parse(readFileSync(stateFile, 'utf8'));
+    state = mergeReadings({}, stateReadings(state), Infinity).state;
+  } catch (e) { state = {}; console.error('hub: starting with empty state:', e.message); }
 
   const send = (res, status, obj) => {
     res.writeHead(status, {'content-type': 'application/json'});

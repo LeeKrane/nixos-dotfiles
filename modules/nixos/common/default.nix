@@ -9,6 +9,7 @@
     ./sops.nix
     ./shells.nix
     ./claude.nix
+    ./teamclaude-quota-sync.nix
   ];
 
   programs.nix-ld.enable = true;

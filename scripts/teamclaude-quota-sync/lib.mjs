@@ -18,11 +18,12 @@ export function mergeReadings(state, readings, now) {
   const next = structuredClone(state);
   const accepted = [];
   for (const r of readings) {
-    if (typeof r.account !== 'string' || r.account in {} || !BUCKETS.includes(r.bucket) || !Number.isFinite(r.value) || !Number.isFinite(r.seenAt) || r.seenAt > now + 60000) continue;
+    if (typeof r.account !== 'string' || r.account in {} || !BUCKETS.includes(r.bucket) || !Number.isFinite(r.value) || !Number.isFinite(r.seenAt) || r.seenAt > now + 60000 || !(r.reset === null || r.reset === undefined || Number.isFinite(r.reset))) continue;
     const cur = next[r.account]?.[r.bucket];
     if (cur && cur.seenAt >= r.seenAt) continue;
-    (next[r.account] ??= {})[r.bucket] = r;
-    accepted.push(r);
+    const kept = {account: r.account, bucket: r.bucket, value: r.value, reset: r.reset ?? null, seenAt: r.seenAt, host: String(r.host)};
+    (next[r.account] ??= {})[r.bucket] = kept;
+    accepted.push(kept);
   }
   return {state: next, accepted};
 }

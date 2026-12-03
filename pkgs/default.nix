@@ -20,6 +20,7 @@ in
   server-upgrade = pkgs.callPackage ./server-upgrade { };
   skillspector = pkgs.callPackage ./skillspector/package.nix { };
   teamclaude = pkgs.callPackage ./teamclaude/package.nix { };
+  teamclaude-quota-sync = pkgs.callPackage ./teamclaude-quota-sync { };
   teamclaude-warmup = pkgs.callPackage ./teamclaude-warmup { };
   voicestudio = pkgs.callPackage ./voicestudio/package.nix { };
 }

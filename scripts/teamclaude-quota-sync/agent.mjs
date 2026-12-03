@@ -32,6 +32,7 @@ export function createAgent({proxyUrl, hubUrl, token, host, now = Date.now, log 
       try {
         const res = await request(proxyUrl + '/teamclaude/quota/inject', {method: 'POST', body: {account, buckets}});
         if (res.status !== 200) throw new Error('status ' + res.status);
+        for (const [bucket, b] of Object.entries(buckets)) sent.set(JSON.stringify([account, bucket]), b.seenAt);
       } catch (e) { log('agent: inject failed for ' + account + ': ' + e.message); }
     }
   }

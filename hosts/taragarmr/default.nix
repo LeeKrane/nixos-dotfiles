@@ -28,6 +28,7 @@
     ./mc-horror.nix
     ./services.nix
     ./teamclaude-warmup.nix
+    ./teamclaude-quota-sync-hub.nix
     ./backup.nix
     ./backup-drive.nix
   ];

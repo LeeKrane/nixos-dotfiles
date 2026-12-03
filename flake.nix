@@ -710,6 +710,30 @@
             pkgs.runCommand "krane-claude-mem-eval" { } "touch $out"
           );
 
+        teamclaude-sync-eval =
+          let
+            inherit (nixpkgs) lib;
+            cfg =
+              (self.nixosConfigurations.taragarmr.extendModules {
+                specialArgs.forceTeamclaudeSync = true;
+              }).config;
+            hubEnv = cfg.systemd.services.teamclaude-quota-sync-hub.environment;
+            wg0Ports = cfg.networking.firewall.interfaces.wg0.allowedTCPPorts;
+            failed =
+              lib.optional (
+                (hubEnv.TQS_LISTEN_HOST or null) != (import ./lib/wireguard.nix).wg0.hub.ip
+              ) "hub does not bind the wg0 IP"
+              ++ lib.optional ((hubEnv.TQS_LISTEN_PORT or null) != "37880") "hub port is not 37880"
+              ++ lib.optional (!(lib.elem 37880 wg0Ports)) "port 37880 is not open on wg0"
+              ++ lib.optional (lib.elem 37880 cfg.networking.firewall.allowedTCPPorts) "port 37880 is open on all interfaces"
+              ++ lib.optional (
+                !(cfg.home-manager.users.${cfg.krane.user.name}.systemd.user.services ? teamclaude-quota-sync)
+              ) "agent user unit is missing";
+          in
+          lib.throwIf (failed != [ ]) "checks.teamclaude-sync-eval: ${lib.concatStringsSep ", " failed}" (
+            pkgs.runCommand "krane-teamclaude-sync-eval" { } "touch $out"
+          );
+
         ii-settings-writer =
           pkgs.runCommand "ii-settings-writer-tests" { nativeBuildInputs = [ pkgs.python3 ]; }
             ''

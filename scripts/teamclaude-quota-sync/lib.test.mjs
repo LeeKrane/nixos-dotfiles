@@ -39,7 +39,7 @@ test('mergeReadings rejects prototype account names', () => {
   const bad = ['__proto__', 'constructor', 'toString', 7].map((account) => r({account}));
   assert.deepEqual(mergeReadings({}, bad, 1e9).accepted, []);
   assert.equal({}.unified5h, undefined);
-  assert.equal(Object.unified5h, undefined);
+  assert.equal(Object.prototype.unified5h, undefined);
 });
 
 test('newSince', () => {
@@ -71,4 +71,9 @@ test('toInject reports unknown account', () => {
   const out = toInject([r({account: 'ghost'})], [], new Set(['priv']), 1500);
   assert.deepEqual(out.unknown, ['ghost']);
   assert.equal(out.inject.size, 0);
+});
+test('mergeReadings stores only known fields and rejects bad reset', () => {
+  const m = mergeReadings({}, [r({extra: 'x', seenAt: 1100}), r({bucket: 'unified7d', reset: 'soon'})], 1e9);
+  assert.equal(m.accepted.length, 1);
+  assert.deepEqual(Object.keys(m.accepted[0]).sort(), ['account', 'bucket', 'host', 'reset', 'seenAt', 'value']);
 });

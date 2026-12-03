@@ -55,3 +55,11 @@ test('hub survives corrupt state file', async () => {
   assert.deepEqual((await sync(hub, {readings: []})).json.readings, []);
   await hub.close();
 });
+test('hub survives wrong-shape state file', async () => {
+  const stateFile = join(mkdtempSync(join(tmpdir(), 'hub-')), 's.json');
+  writeFileSync(stateFile, '{"a":null}');
+  const hub = await startHub({host: '127.0.0.1', port: 0, token: 'tok', stateFile});
+  const res = await request('http://127.0.0.1:' + hub.port + '/sync', {method: 'POST', headers: {authorization: 'Bearer tok'}, body: {readings: []}});
+  assert.deepEqual(res.json.readings, []);
+  await hub.close();
+});

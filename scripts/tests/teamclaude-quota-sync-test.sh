@@ -3,4 +3,4 @@
 set -euo pipefail
 
 ROOT="$(dirname "$(readlink -f "$0")")/../.."
-node --test "$ROOT"/scripts/teamclaude-quota-sync/*.test.mjs
+node --test --test-timeout=20000 "$ROOT"/scripts/teamclaude-quota-sync/*.test.mjs

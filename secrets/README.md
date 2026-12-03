@@ -26,8 +26,13 @@ Keys read by modules:
 | `ntfy/server-env` | `hosts/taragarmr/ntfy.nix`; taragarmr only | `root:0400` |
 | `ntfy/read-token` | `modules/nixos/desktop/server-upgrade-notify.nix`; the three desktop files | `krane:0400` |
 | `couchdb/env` | `hosts/taragarmr/couchdb.nix`; taragarmr only | `root:0400` |
+| `teamclaude-sync/token` | `modules/nixos/common/teamclaude-quota-sync.nix`, `hosts/taragarmr/teamclaude-quota-sync-hub.nix`; taragarmr and the three desktops | `krane:0400` |
 | `claude-mem-hub/env` | `hosts/taragarmr/claude-mem.nix`; taragarmr only | `root:0400` |
 | `restic/repo-password` | `hosts/taragarmr/backup.nix`; taragarmr only | `root:0400` |
+
+### teamclaude-sync section
+
+`teamclaude-sync/token` is a shared bearer token: generate it with `openssl rand -hex 32` and put the same value in every participating host's file. Without the section, no sync unit is defined on that host.
 
 ### claude-mem-hub section
 
