@@ -151,4 +151,16 @@ timeout 5 head -n 2 <&7 >"$WORK/console-out"
 exec 7<&-
 check 'console forwards typed lines to the fifo' [ "$(tr '\n' ,<"$WORK/console-out")" = "list,say hi," ]
 
+rc=0
+exec 7<>"$XDG_RUNTIME_DIR/minecraft-server.stdin"
+{ echo list; sleep 0.3; } | bash "$SCRIPT" console mc >/dev/null 2>&1 || rc=$?
+check 'console exits 0 on end of input even if the log follower is gone' [ "$rc" = 0 ]
+{ echo list; sleep 0.6; echo say; } | bash "$SCRIPT" console mc >/dev/null 2>&1 &
+pid=$!
+sleep 0.3
+rm -f "$XDG_RUNTIME_DIR/minecraft-server.stdin"
+wait "$pid" || true
+exec 7<&-
+check 'console never recreates a removed fifo' [ ! -e "$XDG_RUNTIME_DIR/minecraft-server.stdin" ]
+
 [ "$failures" = 0 ] || { echo "$failures failed"; exit 1; }

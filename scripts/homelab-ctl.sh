@@ -92,8 +92,9 @@ if [ "$verb" = console ]; then
     fifo="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/minecraft-server.stdin"
     [ -p "$fifo" ] || { echo "minecraft-server is not running" >&2; exit 1; }
     journalctl --user -u minecraft-server.service -n 50 -f -o cat &
-    trap 'kill $!' EXIT
-    while IFS= read -r line; do printf '%s\n' "$line" >"$fifo"; done
+    trap 'kill $! 2>/dev/null || true' EXIT
+    exec 3>"$fifo"
+    while IFS= read -r line; do printf '%s\n' "$line" >&3; done
     exit 0
 fi
 
