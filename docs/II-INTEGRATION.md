@@ -256,7 +256,7 @@ is lost.
 
 `patches/ii/` holds one `git format-patch` series per sub-project:
 `01-fixes`, `02-translator`, `04-agents`, `05-settings`, `06-notifications`,
-`07-idle`, `08-bar-popouts`, `09-end4pc-fixes`, `10-icon-picker`, `11-lock` and `12-update-badge`. `lib/mk-host.nix` applies
+`07-idle`, `08-bar-popouts`, `09-end4pc-fixes`, `10-icon-picker`, `11-lock`, `12-update-badge` and `13-homelab`. `lib/mk-host.nix` applies
 them with `applyPatches`, after `patches/illogical-flake-cheatsheet-fkeys.patch`,
 to build the `dots-hyprland-patched` source the soymou module copies:
 directories in
@@ -369,6 +369,10 @@ Lock screen fixes (pctrade/end4-pC#72) and a main-monitor setting.
 ### `12-update-badge`
 
 Bar badge for pending updates, shown only when something is open: a `ci/flake-update-servers`, `ci/flake-update-desktops` or `dependabot/*` PR in `LeeKrane/nixos-dotfiles`, or a host whose newest `server-upgrade` marker across open issues is `failed`. `scripts/dotfiles/update-status.sh` polls the unauthenticated GitHub API (no pagination, 100 per call) and prints one JSON object; `services/DotfilesUpdates.qml` runs it at startup and every 15 minutes and keeps the last result, dimmed, when a poll fails. One item opens its URL on click, several open a `BarIconPopout` list. Horizontal bar only. Test: `bash scripts/ii-agents/test-update-status.sh [<ii root>]`.
+
+### `13-homelab`
+
+Homelab bar pill (next to Resources) and left-sidebar "Homelab" tab for the four game servers on taragarmr (SPT, two headless clients, Minecraft-Horror). `services/Homelab.qml` polls `ssh homelab-panel homelab-ctl status` (alias in `modules/home/desktop/homelab-ssh.nix`; 60 s, 10 s with the tab visible, 3 s for 5 minutes after an action) plus a ping per WireGuard host (addresses hardcoded in the singleton, as in `lib/wireguard.nix`); `services/homelab.js` holds the button sets, the player-confirmation rule and the pill colour. Buttons stay disabled until a poll that started after the action finished. The pill opens the tab through `GlobalStates.sidebarLeftTab`; `sidebar.homelab.enable` turns both off and also keeps the left bar button visible. The helper `scripts/homelab-ctl.sh` and the units live in `hosts/taragarmr/{spt,mc-horror,backup}.nix`. Tests: `bash scripts/tests/homelab-ctl-test.sh`, `node scripts/ii-agents/test-homelab.mjs [<ii root>]`.
 
 ### Workflow
 

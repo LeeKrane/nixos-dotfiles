@@ -1,0 +1,694 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: krane <chris@krane.dev>
+Date: Fri, 4 Dec 2026 11:46:57 +0100
+Subject: [PATCH] homelab: add the pill and the left-sidebar tab
+
+---
+ dots/.config/quickshell/ii/GlobalStates.qml   |   1 +
+ .../quickshell/ii/modules/common/Config.qml   |   3 +
+ .../ii/modules/ii/bar/BarContent.qml          |   2 +
+ .../ii/modules/ii/bar/HomelabPill.qml         |  64 +++++++
+ .../ii/modules/ii/bar/LeftSidebarButton.qml   |   3 +-
+ .../ii/modules/ii/sidebarLeft/HomelabTab.qml  |  71 +++++++
+ .../ii/sidebarLeft/SidebarLeftContent.qml     |  38 +++-
+ .../ii/sidebarLeft/homelab/ServerRow.qml      | 163 ++++++++++++++++
+ .../quickshell/ii/services/Homelab.qml        | 178 ++++++++++++++++++
+ .../.config/quickshell/ii/services/homelab.js |  37 ++++
+ 10 files changed, 554 insertions(+), 6 deletions(-)
+ create mode 100644 dots/.config/quickshell/ii/modules/ii/bar/HomelabPill.qml
+ create mode 100644 dots/.config/quickshell/ii/modules/ii/sidebarLeft/HomelabTab.qml
+ create mode 100644 dots/.config/quickshell/ii/modules/ii/sidebarLeft/homelab/ServerRow.qml
+ create mode 100644 dots/.config/quickshell/ii/services/Homelab.qml
+ create mode 100644 dots/.config/quickshell/ii/services/homelab.js
+
+diff --git a/dots/.config/quickshell/ii/GlobalStates.qml b/dots/.config/quickshell/ii/GlobalStates.qml
+index d30e22a7..fb8937bf 100644
+--- a/dots/.config/quickshell/ii/GlobalStates.qml
++++ b/dots/.config/quickshell/ii/GlobalStates.qml
+@@ -15,6 +15,7 @@ Singleton {
+     property var barPopoutAnchor: ({ x: 0, y: 0, width: 0, height: 0 })
+     property bool crosshairOpen: false
+     property bool sidebarLeftOpen: false
++    property string sidebarLeftTab: ""
+     property bool sidebarRightOpen: false
+     property bool mediaControlsOpen: false
+     property bool osdBrightnessOpen: false
+diff --git a/dots/.config/quickshell/ii/modules/common/Config.qml b/dots/.config/quickshell/ii/modules/common/Config.qml
+index 7eecabbb..4bf1adad 100644
+--- a/dots/.config/quickshell/ii/modules/common/Config.qml
++++ b/dots/.config/quickshell/ii/modules/common/Config.qml
+@@ -540,6 +540,9 @@ Singleton {
+                 property JsonObject agents: JsonObject {
+                     property bool enable: true
+                 }
++                property JsonObject homelab: JsonObject {
++                    property bool enable: true
++                }
+                 property JsonObject booru: JsonObject {
+                     property bool allowNsfw: false
+                     property string defaultProvider: "yandere"
+diff --git a/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml b/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml
+index 94503f5b..d240b76c 100644
+--- a/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml
++++ b/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml
+@@ -123,6 +123,8 @@ Item { // Bar content region
+                 Layout.fillWidth: root.useShortenedForm === 2
+             }
+ 
++            HomelabPill {}
++
+             Media {
+                 visible: root.useShortenedForm < 2
+                 Layout.fillWidth: true
+diff --git a/dots/.config/quickshell/ii/modules/ii/bar/HomelabPill.qml b/dots/.config/quickshell/ii/modules/ii/bar/HomelabPill.qml
+new file mode 100644
+index 00000000..5bd83494
+--- /dev/null
++++ b/dots/.config/quickshell/ii/modules/ii/bar/HomelabPill.qml
+@@ -0,0 +1,64 @@
++import qs
++import qs.modules.common
++import qs.modules.common.widgets
++import qs.services
++import QtQuick
++import QtQuick.Layouts
++
++MouseArea {
++    id: root
++    implicitWidth: icon.implicitWidth + 8
++    implicitHeight: Appearance.sizes.barHeight
++    hoverEnabled: !Config.options.bar.tooltips.clickToShow
++    visible: Homelab.enabled
++    cursorShape: Qt.PointingHandCursor
++
++    onClicked: {
++        GlobalStates.sidebarLeftTab = "homelab";
++        GlobalStates.sidebarLeftOpen = true;
++    }
++
++    MaterialSymbol {
++        id: icon
++        anchors.centerIn: parent
++        text: "dns"
++        iconSize: Appearance.font.pixelSize.larger
++        color: Homelab.stateColors[Homelab.pill]
++    }
++
++    StyledPopup {
++        hoverTarget: root
++
++        ColumnLayout {
++            anchors.centerIn: parent
++            spacing: 4
++
++            StyledPopupHeaderRow {
++                icon: "dns"
++                label: Translation.tr("Homelab")
++            }
++            StyledPopupValueRow {
++                visible: Homelab.status === null
++                icon: "cloud_off"
++                label: Homelab.error.length > 0 ? Homelab.error : Translation.tr("no data")
++                value: ""
++            }
++            Repeater {
++                model: Homelab.status ? Homelab.serverIds : []
++                delegate: StyledPopupValueRow {
++                    required property string modelData
++                    readonly property var server: Homelab.status[modelData]
++                    icon: server.active === "active" ? "check_circle" : server.active === "failed" ? "error" : "pause_circle"
++                    label: ({ spt: "SPT", hl1: "Headless 1", hl2: "Headless 2", mc: "Minecraft" })[modelData]
++                    value: server.active + (server.players > 0 ? " · " + server.players : "")
++                }
++            }
++            StyledPopupValueRow {
++                visible: Homelab.status !== null
++                icon: "backup"
++                label: Translation.tr("Backups")
++                value: Homelab.backupText(Homelab.status?.backups.restic) + " / " + Homelab.backupText(Homelab.status?.backups.spt)
++            }
++        }
++    }
++}
+diff --git a/dots/.config/quickshell/ii/modules/ii/bar/LeftSidebarButton.qml b/dots/.config/quickshell/ii/modules/ii/bar/LeftSidebarButton.qml
+index 31f914b0..b08a8a64 100644
+--- a/dots/.config/quickshell/ii/modules/ii/bar/LeftSidebarButton.qml
++++ b/dots/.config/quickshell/ii/modules/ii/bar/LeftSidebarButton.qml
+@@ -14,7 +14,8 @@ RippleButton {
+     property bool translatorEnabled: Config.options.sidebar.translator.enable
+     property bool animeEnabled: Config.options.policies.weeb !== 0
+     property bool agentsEnabled: Config.options.sidebar.agents.enable
+-    visible: aiChatEnabled || translatorEnabled || animeEnabled || agentsEnabled
++    property bool homelabEnabled: Config.options.sidebar.homelab.enable
++    visible: aiChatEnabled || translatorEnabled || animeEnabled || agentsEnabled || homelabEnabled
+ 
+     readonly property string iconName: Config.options.bar.topLeftIcon
+     readonly property bool customFolderIcon: FileUtils.folderUrl(Config.options.bar.topLeftIconsPath) !== "" && /\.(svg|png)$/.test(iconName)
+diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/HomelabTab.qml b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/HomelabTab.qml
+new file mode 100644
+index 00000000..b8862af0
+--- /dev/null
++++ b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/HomelabTab.qml
+@@ -0,0 +1,71 @@
++import qs.services
++import qs.modules.common
++import qs.modules.common.widgets
++import qs.modules.ii.sidebarLeft.homelab
++import QtQuick
++import QtQuick.Layouts
++
++Item {
++    id: root
++    objectName: "homelabTab"
++
++    ColumnLayout {
++        anchors.fill: parent
++        anchors.margins: 8
++        spacing: 6
++
++        RowLayout {
++            Layout.fillWidth: true
++            spacing: 10
++
++            Repeater {
++                model: Object.keys(Homelab.hosts)
++                delegate: RowLayout {
++                    required property string modelData
++                    spacing: 4
++                    Rectangle {
++                        implicitWidth: 8
++                        implicitHeight: 8
++                        radius: 4
++                        color: Homelab.stateColors[Homelab.pings[modelData] === undefined ? "unknown" : Homelab.pings[modelData] ? "ok" : "bad"]
++                    }
++                    StyledText {
++                        font.pixelSize: Appearance.font.pixelSize.smaller
++                        color: Appearance.colors.colSubtext
++                        text: modelData
++                    }
++                }
++            }
++            Item { Layout.fillWidth: true }
++        }
++
++        StyledText {
++            Layout.fillWidth: true
++            visible: Homelab.status !== null
++            elide: Text.ElideRight
++            font.pixelSize: Appearance.font.pixelSize.smaller
++            color: Appearance.colors.colSubtext
++            text: Translation.tr("Backups: restic %1 · spt %2").arg(Homelab.backupText(Homelab.status?.backups.restic)).arg(Homelab.backupText(Homelab.status?.backups.spt))
++        }
++
++        StyledText {
++            Layout.fillWidth: true
++            visible: Homelab.error.length > 0
++            wrapMode: Text.Wrap
++            font.pixelSize: Appearance.font.pixelSize.smaller
++            color: Appearance.colors.colError
++            text: Homelab.error
++        }
++
++        Repeater {
++            model: Homelab.status ? Homelab.serverIds : []
++            delegate: ServerRow {
++                required property string modelData
++                Layout.fillWidth: true
++                serverId: modelData
++            }
++        }
++
++        Item { Layout.fillHeight: true }
++    }
++}
+diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/SidebarLeftContent.qml b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/SidebarLeftContent.qml
+index 52c17646..831c066f 100644
+--- a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/SidebarLeftContent.qml
++++ b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/SidebarLeftContent.qml
+@@ -15,14 +15,16 @@ Item {
+     anchors.fill: parent
+     property bool aiChatEnabled: Config.options.policies.ai !== 0
+     property bool agentsEnabled: Config.options.sidebar.agents.enable
++    property bool homelabEnabled: Config.options.sidebar.homelab.enable
+     property bool translatorEnabled: Config.options.sidebar.translator.enable
+     property bool animeEnabled: Config.options.policies.weeb !== 0
+     property bool animeCloset: Config.options.policies.weeb === 2
+     property var tabButtonList: [
+-        ...(root.aiChatEnabled ? [{"icon": "neurology", "name": Translation.tr("Intelligence")}] : []),
+-        ...(root.agentsEnabled ? [{"icon": "smart_toy", "name": Translation.tr("Agents")}] : []),
+-        ...(root.translatorEnabled ? [{"icon": "translate", "name": Translation.tr("Translator")}] : []),
+-        ...((root.animeEnabled && !root.animeCloset) ? [{"icon": "bookmark_heart", "name": Translation.tr("Anime")}] : [])
++        ...(root.aiChatEnabled ? [{"key": "aiChat", "icon": "neurology", "name": Translation.tr("Intelligence")}] : []),
++        ...(root.agentsEnabled ? [{"key": "agents", "icon": "smart_toy", "name": Translation.tr("Agents")}] : []),
++        ...(root.homelabEnabled ? [{"key": "homelab", "icon": "dns", "name": Translation.tr("Homelab")}] : []),
++        ...(root.translatorEnabled ? [{"key": "translator", "icon": "translate", "name": Translation.tr("Translator")}] : []),
++        ...((root.animeEnabled && !root.animeCloset) ? [{"key": "anime", "icon": "bookmark_heart", "name": Translation.tr("Anime")}] : [])
+     ]
+     property int tabCount: swipeView.count
+ 
+@@ -42,6 +44,27 @@ Item {
+             && swipeView.currentItem?.objectName === "claudeAgentsTab"
+     }
+ 
++    Binding {
++        target: Homelab
++        property: "active"
++        value: root.homelabEnabled
++            && GlobalStates.sidebarLeftOpen
++            && swipeView.currentItem?.objectName === "homelabTab"
++    }
++
++    function showRequestedTab() {
++        const index = root.tabButtonList.findIndex(t => t.key === GlobalStates.sidebarLeftTab);
++        if (index >= 0) tabBar.setCurrentIndex(index);
++        GlobalStates.sidebarLeftTab = "";
++    }
++
++    Connections {
++        target: GlobalStates
++        function onSidebarLeftTabChanged() {
++            if (GlobalStates.sidebarLeftTab !== "") root.showRequestedTab();
++        }
++    }
++
+     function focusActiveItem() {
+         swipeView.currentItem.forceActiveFocus()
+     }
+@@ -105,8 +128,9 @@ Item {
+                 contentChildren: [
+                     ...(root.aiChatEnabled ? [aiChat.createObject()] : []),
+                     ...(root.agentsEnabled ? [agents.createObject()] : []),
++                    ...(root.homelabEnabled ? [homelab.createObject()] : []),
+                     ...(root.translatorEnabled ? [translator.createObject()] : []),
+-                    ...((root.tabButtonList.length === 0 || (!root.aiChatEnabled && !root.agentsEnabled && !root.translatorEnabled && root.animeCloset)) ? [placeholder.createObject()] : []),
++                    ...((root.tabButtonList.length === 0 || (!root.aiChatEnabled && !root.agentsEnabled && !root.homelabEnabled && !root.translatorEnabled && root.animeCloset)) ? [placeholder.createObject()] : []),
+                     ...(root.animeEnabled ? [anime.createObject()] : []),
+                 ]
+             }
+@@ -123,6 +147,10 @@ Item {
+                 pinned: root.scopeRoot?.pin ?? false
+             }
+         }
++        Component {
++            id: homelab
++            HomelabTab {}
++        }
+         Component {
+             id: translator
+             Translator {}
+diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/homelab/ServerRow.qml b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/homelab/ServerRow.qml
+new file mode 100644
+index 00000000..88a137a8
+--- /dev/null
++++ b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/homelab/ServerRow.qml
+@@ -0,0 +1,163 @@
++import qs.services
++import qs.modules.common
++import qs.modules.common.widgets
++import QtQuick
++import QtQuick.Layouts
++
++Rectangle {
++    id: root
++    required property string serverId
++
++    readonly property var server: Homelab.status?.[root.serverId] ?? null
++    readonly property var names: ({ spt: "SPT Server", hl1: "Headless 1", hl2: "Headless 2", mc: "Minecraft Horror" })
++    readonly property var verbLabels: ({
++        "start": Translation.tr("Start"),
++        "enable-start": Translation.tr("Start + enable"),
++        "restart": Translation.tr("Restart"),
++        "stop": Translation.tr("Stop"),
++        "stop-disable": Translation.tr("Stop + disable"),
++        "enable": Translation.tr("Enable")
++    })
++    readonly property string stateText: {
++        if (!root.server) return "";
++        switch (root.server.active) {
++        case "active": return Translation.tr("running");
++        case "activating": return root.server.sub === "auto-restart" ? Translation.tr("restarting") : Translation.tr("starting");
++        case "failed": return Translation.tr("failed");
++        default: return Translation.tr("stopped");
++        }
++    }
++    readonly property string dotState: {
++        switch (root.server?.active) {
++        case "active": return "ok";
++        case "activating": return "warn";
++        case "failed": return "bad";
++        default: return "unknown";
++        }
++    }
++    property string pendingVerb: ""
++    property int pendingPlayers: 0
++
++    function click(verb) {
++        const n = Homelab.confirmCount(verb, root.server);
++        if (n > 0) {
++            root.pendingVerb = verb;
++            root.pendingPlayers = n;
++        } else {
++            Homelab.run(verb, root.serverId);
++        }
++    }
++
++    function memoryText(bytes) {
++        if (bytes == null) return "";
++        return bytes >= 1073741824 ? (bytes / 1073741824).toFixed(1) + " GB" : Math.round(bytes / 1048576) + " MB";
++    }
++
++    radius: Appearance.rounding.small
++    color: Appearance.colors.colLayer2
++    implicitHeight: column.implicitHeight + 16
++
++    ColumnLayout {
++        id: column
++        anchors.fill: parent
++        anchors.margins: 8
++        spacing: 6
++
++        RowLayout {
++            Layout.fillWidth: true
++            spacing: 8
++
++            Rectangle {
++                implicitWidth: 10
++                implicitHeight: 10
++                radius: 5
++                color: Homelab.stateColors[root.dotState]
++            }
++            StyledText {
++                Layout.fillWidth: true
++                elide: Text.ElideRight
++                font.pixelSize: Appearance.font.pixelSize.normal
++                color: Appearance.colors.colOnLayer2
++                text: root.names[root.serverId]
++            }
++            StyledText {
++                font.pixelSize: Appearance.font.pixelSize.smaller
++                color: Appearance.colors.colSubtext
++                text: root.stateText + (root.server && !root.server.autostart ? " · " + Translation.tr("autostart off") : "")
++            }
++        }
++
++        StyledText {
++            Layout.fillWidth: true
++            elide: Text.ElideRight
++            font.pixelSize: Appearance.font.pixelSize.smaller
++            color: Appearance.colors.colSubtext
++            visible: root.server !== null && root.server.active !== "inactive"
++            text: [
++                root.server?.since != null ? Translation.tr("up %1").arg(Homelab.span(Homelab.nowSec - root.server.since)) : "",
++                root.memoryText(root.server?.memory),
++                root.server?.players != null ? Translation.tr("%1 players").arg(root.server.players) : ""
++            ].filter(s => s.length > 0).join(" · ")
++        }
++
++        StyledText {
++            Layout.fillWidth: true
++            visible: root.serverId === "spt"
++            wrapMode: Text.Wrap
++            font.pixelSize: Appearance.font.pixelSize.smaller
++            color: Appearance.colors.colSubtext
++            text: Translation.tr("Restarting or stopping SPT leaves the headless clients running.")
++        }
++
++        Flow {
++            Layout.fillWidth: true
++            spacing: 6
++            visible: root.pendingVerb === ""
++
++            Repeater {
++                model: root.server ? Homelab.buttonsOf(root.server) : []
++                delegate: RippleButton {
++                    required property string modelData
++                    implicitHeight: 28
++                    horizontalPadding: 10
++                    buttonRadius: Appearance.rounding.small
++                    enabled: !Homelab.busy
++                    buttonText: root.verbLabels[modelData]
++                    onClicked: root.click(modelData)
++                }
++            }
++        }
++
++        RowLayout {
++            Layout.fillWidth: true
++            spacing: 6
++            visible: root.pendingVerb !== ""
++
++            StyledText {
++                Layout.fillWidth: true
++                wrapMode: Text.Wrap
++                font.pixelSize: Appearance.font.pixelSize.small
++                color: Appearance.colors.colError
++                text: Translation.tr("%1 players connected, continue?").arg(root.pendingPlayers)
++            }
++            RippleButton {
++                implicitHeight: 28
++                horizontalPadding: 10
++                buttonRadius: Appearance.rounding.small
++                enabled: !Homelab.busy
++                buttonText: root.verbLabels[root.pendingVerb] ?? ""
++                onClicked: {
++                    Homelab.run(root.pendingVerb, root.serverId);
++                    root.pendingVerb = "";
++                }
++            }
++            RippleButton {
++                implicitHeight: 28
++                horizontalPadding: 10
++                buttonRadius: Appearance.rounding.small
++                buttonText: Translation.tr("Cancel")
++                onClicked: root.pendingVerb = ""
++            }
++        }
++    }
++}
+diff --git a/dots/.config/quickshell/ii/services/Homelab.qml b/dots/.config/quickshell/ii/services/Homelab.qml
+new file mode 100644
+index 00000000..8234c2fe
+--- /dev/null
++++ b/dots/.config/quickshell/ii/services/Homelab.qml
+@@ -0,0 +1,178 @@
++pragma Singleton
++pragma ComponentBehavior: Bound
++
++import qs.modules.common
++import QtQuick
++import Quickshell
++import Quickshell.Io
++import "homelab.js" as HL
++
++Singleton {
++    id: root
++
++    readonly property var hosts: ({ taragarmr: "192.168.82.1", taronychus: "192.168.82.2", tarritator: "192.168.82.3", tarronax: "192.168.82.4" })
++    readonly property var serverIds: ["spt", "hl1", "hl2", "mc"]
++    readonly property var verbs: ["start", "enable", "enable-start", "restart", "stop", "stop-disable"]
++    readonly property bool enabled: Config.options.sidebar.homelab.enable
++    readonly property var stateColors: ({ ok: "#7bc47f", warn: "#e0a030", bad: "#e5534b", unknown: "#8a8f98" })
++
++    property bool active: false
++    property var status: null
++    property var pings: ({})
++    property string error: ""
++    property real nowSec: Date.now() / 1000
++    property bool boosted: false
++    property bool actionPending: false
++    property real actionDoneAt: 0
++    readonly property bool busy: root.actionPending
++    readonly property string pill: HL.pillState(root.status, root.pings, root.nowSec)
++
++    function buttonsOf(server) {
++        return HL.buttons(server);
++    }
++
++    function confirmCount(verb, server) {
++        return HL.needsConfirm(verb, server, root.status) ? Math.max(server.players ?? 0, root.status.spt.players ?? 0) : 0;
++    }
++
++    function span(sec) {
++        const m = Math.floor(sec / 60);
++        if (m < 1) return "<1m";
++        if (m < 60) return m + "m";
++        const h = Math.floor(m / 60);
++        if (h < 48) return h + "h " + (m % 60) + "m";
++        return Math.floor(h / 24) + "d";
++    }
++
++    function backupText(backup) {
++        if (!backup || backup.finished == null) return Translation.tr("unknown");
++        return span(root.nowSec - backup.finished) + (backup.ok === false ? " " + Translation.tr("failed") : "");
++    }
++
++    function run(verb, id) {
++        if (root.actionPending || !root.verbs.includes(verb) || !root.serverIds.includes(id)) return;
++        root.actionPending = true;
++        root.actionDoneAt = 0;
++        root.error = "";
++        actionProc.command = ["ssh", "homelab-panel", "homelab-ctl", verb, id];
++        actionProc.running = true;
++        actionKill.restart();
++        root.boosted = true;
++        boostTimer.restart();
++    }
++
++    function poll() {
++        if (statusProc.running) return;
++        statusProc.startedAt = Date.now();
++        statusProc.pendingParts = 2;
++        statusProc.running = true;
++        statusKill.restart();
++        if (!pingProc.running) pingProc.running = true;
++    }
++
++    function statusDone(exitCode, stdout, stderr) {
++        statusKill.stop();
++        let parsed = null;
++        if (exitCode === 0) {
++            try { parsed = JSON.parse(stdout); } catch (e) { parsed = null; }
++        }
++        if (parsed) {
++            for (const id of root.serverIds) parsed[id].id = id;
++            root.status = parsed;
++            root.error = "";
++        } else {
++            root.status = null;
++            root.error = statusProc.killed ? Translation.tr("homelab unreachable (timeout)") : (stderr.trim() || Translation.tr("homelab status failed"));
++        }
++        root.nowSec = Date.now() / 1000;
++        if (root.actionPending && root.actionDoneAt > 0 && statusProc.startedAt >= root.actionDoneAt) root.actionPending = false;
++    }
++
++    Timer {
++        interval: root.boosted ? 3000 : root.active ? 10000 : 60000
++        repeat: true
++        running: root.enabled
++        triggeredOnStart: true
++        onTriggered: root.poll()
++    }
++
++    Timer {
++        id: boostTimer
++        interval: 300000
++        onTriggered: root.boosted = false
++    }
++
++    Timer {
++        id: statusKill
++        interval: 15000
++        onTriggered: {
++            statusProc.killed = true;
++            statusProc.running = false;
++        }
++    }
++
++    Timer {
++        id: actionKill
++        interval: 15000
++        onTriggered: {
++            actionProc.killed = true;
++            actionProc.running = false;
++        }
++    }
++
++    Process {
++        id: statusProc
++        property int pendingParts: 0
++        property int exitCode: 0
++        property real startedAt: 0
++        property bool killed: false
++        function partDone() {
++            statusProc.pendingParts -= 1;
++            if (statusProc.pendingParts === 0) root.statusDone(statusProc.exitCode, statusOut.text, statusErr.text);
++        }
++        command: ["ssh", "homelab-panel", "homelab-ctl", "status"]
++        stdout: StdioCollector {
++            id: statusOut
++            onStreamFinished: statusProc.partDone()
++        }
++        stderr: StdioCollector {
++            id: statusErr
++        }
++        onRunningChanged: if (running) killed = false
++        onExited: (exitCode, exitStatus) => {
++            statusProc.exitCode = exitCode;
++            statusProc.partDone();
++        }
++    }
++
++    Process {
++        id: actionProc
++        property bool killed: false
++        onRunningChanged: if (running) killed = false
++        onExited: (exitCode, exitStatus) => {
++            actionKill.stop();
++            root.actionDoneAt = Date.now();
++            if (exitCode !== 0) root.error = actionProc.killed ? Translation.tr("homelab action timed out") : (actionErr.text.trim() || Translation.tr("homelab action failed"));
++            root.poll();
++        }
++        stderr: StdioCollector {
++            id: actionErr
++        }
++    }
++
++    Process {
++        id: pingProc
++        command: ["bash", "-c", "for h in \"$@\"; do ( ping -c1 -W1 \"${h#*=}\" >/dev/null 2>&1 && echo \"${h%%=*} 1\" || echo \"${h%%=*} 0\" ) & done; wait", "_"]
++            .concat(Object.entries(root.hosts).map(([name, ip]) => name + "=" + ip))
++        stdout: StdioCollector {
++            onStreamFinished: {
++                const result = {};
++                for (const line of text.split("\n")) {
++                    const [name, up] = line.split(" ");
++                    if (name && root.hosts[name] !== undefined) result[name] = up === "1";
++                }
++                root.pings = result;
++            }
++        }
++    }
++}
+diff --git a/dots/.config/quickshell/ii/services/homelab.js b/dots/.config/quickshell/ii/services/homelab.js
+new file mode 100644
+index 00000000..0b893e8e
+--- /dev/null
++++ b/dots/.config/quickshell/ii/services/homelab.js
+@@ -0,0 +1,37 @@
++const HUB = "taragarmr";
++const STARTING_WARN_SECONDS = 300;
++const BACKUP_MAX_AGE_SECONDS = 26 * 3600;
++
++function buttons(server) {
++    if (server.active === "inactive" || server.active === "failed")
++        return server.autostart ? ["start"] : ["start", "enable-start"];
++    return ["restart", "stop", server.autostart ? "stop-disable" : "enable"];
++}
++
++function needsConfirm(verb, server, status) {
++    if (verb !== "stop" && verb !== "restart" && verb !== "stop-disable")
++        return false;
++    const headless = server.id === "hl1" || server.id === "hl2";
++    return server.players > 0 || (headless && status.spt.players > 0);
++}
++
++function backupWarn(backup, now) {
++    return backup.finished == null || backup.ok === false || now - backup.finished > BACKUP_MAX_AGE_SECONDS;
++}
++
++function pillState(status, pings, now) {
++    if (!status || pings[HUB] === false)
++        return "unknown";
++    const servers = ["spt", "hl1", "hl2", "mc"].map(id => status[id]);
++    if (servers.some(s => s.active === "failed"))
++        return "bad";
++    if (Object.keys(pings).some(host => host !== HUB && pings[host] === false))
++        return "bad";
++    const slowStart = s => s.active === "activating" && s.since != null && now - s.since > STARTING_WARN_SECONDS;
++    const stopped = s => s.active === "inactive" && s.autostart;
++    if (servers.some(s => slowStart(s) || stopped(s)))
++        return "warn";
++    if (backupWarn(status.backups.restic, now) || backupWarn(status.backups.spt, now))
++        return "warn";
++    return "ok";
++}
