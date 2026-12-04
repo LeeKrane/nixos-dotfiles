@@ -10,10 +10,10 @@ Subject: [PATCH] homelab: add the pill and the left-sidebar tab
  .../ii/modules/ii/bar/LeftSidebarButton.qml   |   3 +-
  .../ii/modules/ii/sidebarLeft/HomelabTab.qml  |  71 +++++++
  .../ii/sidebarLeft/SidebarLeftContent.qml     |  38 +++-
- .../ii/sidebarLeft/homelab/ServerRow.qml      | 163 +++++++++++++++
- .../quickshell/ii/services/Homelab.qml        | 187 ++++++++++++++++++
+ .../ii/sidebarLeft/homelab/ServerRow.qml      | 172 ++++++++++++++++
+ .../quickshell/ii/services/Homelab.qml        | 191 ++++++++++++++++++
  .../.config/quickshell/ii/services/homelab.js |  37 ++++
- 9 files changed, 527 insertions(+), 6 deletions(-)
+ 9 files changed, 540 insertions(+), 6 deletions(-)
  create mode 100644 dots/.config/quickshell/ii/modules/ii/sidebarLeft/HomelabTab.qml
  create mode 100644 dots/.config/quickshell/ii/modules/ii/sidebarLeft/homelab/ServerRow.qml
  create mode 100644 dots/.config/quickshell/ii/services/Homelab.qml
@@ -254,10 +254,10 @@ index 52c17646..831c066f 100644
              Translator {}
 diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/homelab/ServerRow.qml b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/homelab/ServerRow.qml
 new file mode 100644
-index 00000000..8b2cafa8
+index 00000000..5581ef41
 --- /dev/null
 +++ b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/homelab/ServerRow.qml
-@@ -0,0 +1,163 @@
+@@ -0,0 +1,172 @@
 +import qs.services
 +import qs.modules.common
 +import qs.modules.common.widgets
@@ -386,6 +386,15 @@ index 00000000..8b2cafa8
 +                    onClicked: root.click(modelData)
 +                }
 +            }
++
++            RippleButton {
++                visible: root.serverId === "mc" && root.server?.active === "active"
++                implicitHeight: 28
++                horizontalPadding: 10
++                buttonRadius: Appearance.rounding.small
++                buttonText: Translation.tr("Console")
++                onClicked: Homelab.openConsole()
++            }
 +        }
 +
 +        RowLayout {
@@ -423,10 +432,10 @@ index 00000000..8b2cafa8
 +}
 diff --git a/dots/.config/quickshell/ii/services/Homelab.qml b/dots/.config/quickshell/ii/services/Homelab.qml
 new file mode 100644
-index 00000000..60ab65a2
+index 00000000..32d18ef9
 --- /dev/null
 +++ b/dots/.config/quickshell/ii/services/Homelab.qml
-@@ -0,0 +1,187 @@
+@@ -0,0 +1,191 @@
 +pragma Singleton
 +pragma ComponentBehavior: Bound
 +
@@ -485,6 +494,10 @@ index 00000000..60ab65a2
 +    function backupText(backup) {
 +        if (!backup || backup.finished == null) return Translation.tr("unknown");
 +        return span(root.nowSec - backup.finished) + (backup.ok === false ? " " + Translation.tr("failed") : "");
++    }
++
++    function openConsole() {
++        Quickshell.execDetached(["bash", "-c", Config.options.apps.terminal + " -e bash -c 'ssh -o BatchMode=no -t homelab-panel homelab-ctl console mc; rc=$?; echo; read -rp \"[ssh exited with $rc] press Enter to close \"'"]);
 +    }
 +
 +    function run(verb, id) {

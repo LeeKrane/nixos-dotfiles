@@ -4,7 +4,7 @@ set -euo pipefail
 state="${XDG_STATE_HOME:-$HOME/.local/state}/homelab-ctl"
 ids="spt hl1 hl2 mc"
 
-usage() { echo "usage: homelab-ctl status | start|enable|enable-start|restart|stop|stop-disable <spt|hl1|hl2|mc>" >&2; exit 2; }
+usage() { echo "usage: homelab-ctl status | start|enable|enable-start|restart|stop|stop-disable <spt|hl1|hl2|mc> | console mc" >&2; exit 2; }
 
 unit_of() {
     case "$1" in
@@ -85,7 +85,17 @@ fi
 
 [ "$#" -eq 2 ] || usage
 case "$id" in spt | hl1 | hl2 | mc) ;; *) usage ;; esac
-case "$verb" in start | enable | enable-start | restart | stop | stop-disable) ;; *) usage ;; esac
+case "$verb" in start | enable | enable-start | restart | stop | stop-disable | console) ;; *) usage ;; esac
+
+if [ "$verb" = console ]; then
+    [ "$id" = mc ] || usage
+    fifo="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/minecraft-server.stdin"
+    [ -p "$fifo" ] || { echo "minecraft-server is not running" >&2; exit 1; }
+    journalctl --user -u minecraft-server.service -n 50 -f -o cat &
+    trap 'kill $!' EXIT
+    while IFS= read -r line; do printf '%s\n' "$line" >"$fifo"; done
+    exit 0
+fi
 
 unit=$(unit_of "$id")
 mkdir -p "$state/off"

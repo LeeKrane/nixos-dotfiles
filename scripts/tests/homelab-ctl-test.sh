@@ -135,4 +135,20 @@ check 'finished only is ok true' js '.backups.spt.finished == 1700000300 and .ba
 rm "$FIX/journal-spt"
 check 'empty journal is null' js '.backups.restic.finished == null and .backups.restic.ok == null and .backups.spt.finished == null'
 
+reset
+mkdir -p "$WORK/run"
+export XDG_RUNTIME_DIR="$WORK/run"
+rc=0
+bash "$SCRIPT" console mc </dev/null 2>/dev/null || rc=$?
+check 'console without a running server exits 1' [ "$rc" = 1 ]
+rc=0
+bash "$SCRIPT" console spt </dev/null 2>/dev/null || rc=$?
+check 'console only for mc' [ "$rc" = 2 ]
+mkfifo "$XDG_RUNTIME_DIR/minecraft-server.stdin"
+exec 7<>"$XDG_RUNTIME_DIR/minecraft-server.stdin"
+printf 'list\nsay hi\n' | bash "$SCRIPT" console mc >/dev/null
+timeout 5 head -n 2 <&7 >"$WORK/console-out"
+exec 7<&-
+check 'console forwards typed lines to the fifo' [ "$(tr '\n' ,<"$WORK/console-out")" = "list,say hi," ]
+
 [ "$failures" = 0 ] || { echo "$failures failed"; exit 1; }
