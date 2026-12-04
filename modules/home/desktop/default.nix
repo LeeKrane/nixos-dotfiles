@@ -20,6 +20,7 @@
     ./recording.nix
     ./drawing.nix
     ./flake-update-notify.nix
+    ./homelab-ssh.nix
     ./server-upgrade-notify.nix
     ./steam.nix
     ./ani-cli.nix
