@@ -50,9 +50,9 @@ server_json() {
             ActiveState) active=$v ;;
             SubState) sub=$v ;;
             MemoryCurrent) mem=$v ;;
-            ActiveEnterTimestamp) since=${v#@} ;;
+            InactiveExitTimestamp) since=${v#@} ;;
         esac
-    done < <(systemctl --user show --timestamp=unix -p ActiveState -p SubState -p MemoryCurrent -p ActiveEnterTimestamp "$unit.service")
+    done < <(systemctl --user show --timestamp=unix -p ActiveState -p SubState -p MemoryCurrent -p InactiveExitTimestamp "$unit.service")
     [ -e "$state/off/$id" ] && auto=false
     [ -n "$(ports_of "$id")" ] && pl=$(players "$(ports_of "$id")")
     jq -nc --arg unit "$unit" --arg active "$active" --arg sub "$sub" --arg mem "$mem" --arg since "$since" \

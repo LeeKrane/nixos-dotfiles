@@ -55,7 +55,7 @@ let
     ${mcActive}
     if mc_active; then
       before=$(wc -l < ${mcDir}/logs/latest.log 2>/dev/null || echo 0)
-      timeout 5 bash -c 'printf "save-off\nsave-all flush\n" > "$1"' _ "$mc_fifo" || true
+      printf 'save-off\nsave-all flush\n' | timeout 5 tee "$mc_fifo" >/dev/null || true
       saved=0
       for _ in $(seq 60); do
         if tail -n +$((before + 1)) ${mcDir}/logs/latest.log 2>/dev/null | grep -q 'Saved the game'; then saved=1; break; fi
@@ -69,7 +69,7 @@ let
     ${systemctl} start docker-couchdb.service || true
     ${lib.optionalString claudeMem "${systemctl} start ${toString claudeMemUnits} || true"}
     ${mcActive}
-    if mc_active; then timeout 5 bash -c 'printf "save-on\n" > "$1"' _ "$mc_fifo" || true; fi
+    if mc_active; then printf 'save-on\n' | timeout 5 tee "$mc_fifo" >/dev/null || true; fi
     rm -rf ${stage}
   '';
 in

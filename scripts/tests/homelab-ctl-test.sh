@@ -16,7 +16,7 @@ command cat >"$WORK/bin/systemctl" <<'EOF'
 if [ "$2" = show ]; then
     unit="${*: -1}"
     if [ -f "$FIX/show-$unit" ]; then command cat "$FIX/show-$unit"; else
-        printf 'ActiveState=inactive\nSubState=dead\nMemoryCurrent=[not set]\nActiveEnterTimestamp=\n'
+        printf 'ActiveState=inactive\nSubState=dead\nMemoryCurrent=[not set]\nActiveEnterTimestamp=@5\nInactiveExitTimestamp=\n'
     fi
     exit 0
 fi
@@ -104,12 +104,13 @@ wait
 check 'simultaneous calls do not interleave' [ "$(awk '{print $1}' "$LOG.order" | tr '\n' ' ')" = "begin end begin end " ]
 
 reset
-printf 'ActiveState=active\nSubState=running\nMemoryCurrent=123456\nActiveEnterTimestamp=@1700000000\n' >"$FIX/show-spt-server.service"
+printf 'ActiveState=active\nSubState=running\nMemoryCurrent=123456\nActiveEnterTimestamp=@5\nInactiveExitTimestamp=@1700000000\n' >"$FIX/show-spt-server.service"
 check 'status keys' js '(keys|sort) == ["backups","hl1","hl2","mc","spt"] and (.spt|keys|sort) == ["active","autostart","memory","players","since","sub","unit"]'
 check 'status unit/active/sub' js '.spt.unit == "spt-server" and .spt.active == "active" and .spt.sub == "running"'
 check 'status since number' js '.spt.since == 1700000000'
 check 'status memory number' js '.spt.memory == 123456'
 check 'status memory null' js '.hl1.memory == null'
+check 'since follows InactiveExitTimestamp, not ActiveEnterTimestamp' js '.spt.since == 1700000000 and .hl1.since == null'
 check 'status since null when never started' js '.hl1.since == null'
 check 'status autostart true' js '.spt.autostart == true'
 mkdir -p "$OFF"

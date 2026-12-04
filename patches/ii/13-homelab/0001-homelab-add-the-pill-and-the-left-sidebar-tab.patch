@@ -298,7 +298,7 @@ index 52c17646..831c066f 100644
              Translator {}
 diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/homelab/ServerRow.qml b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/homelab/ServerRow.qml
 new file mode 100644
-index 00000000..88a137a8
+index 00000000..8b2cafa8
 --- /dev/null
 +++ b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/homelab/ServerRow.qml
 @@ -0,0 +1,163 @@
@@ -396,7 +396,7 @@ index 00000000..88a137a8
 +            elide: Text.ElideRight
 +            font.pixelSize: Appearance.font.pixelSize.smaller
 +            color: Appearance.colors.colSubtext
-+            visible: root.server !== null && root.server.active !== "inactive"
++            visible: root.server !== null && (root.server.active === "active" || root.server.active === "activating")
 +            text: [
 +                root.server?.since != null ? Translation.tr("up %1").arg(Homelab.span(Homelab.nowSec - root.server.since)) : "",
 +                root.memoryText(root.server?.memory),
