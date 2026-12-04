@@ -74,7 +74,7 @@ in
       # Path of Exile
       awakened-poe-trade
       # Runtime for Path of Building Community; fetches PoB's Lua sources itself on first start.
-      path-of-building
+      rusty-path-of-building
     ]
     ++ [
       # Third-party flake (input zen-browser), not nixpkgs.
