@@ -6,16 +6,14 @@ Subject: [PATCH] homelab: add the pill and the left-sidebar tab
 ---
  dots/.config/quickshell/ii/GlobalStates.qml   |   1 +
  .../quickshell/ii/modules/common/Config.qml   |   3 +
- .../ii/modules/ii/bar/BarContent.qml          |   2 +
- .../ii/modules/ii/bar/HomelabPill.qml         |  64 +++++++
+ .../ii/modules/ii/bar/BarContent.qml          |  30 +++
  .../ii/modules/ii/bar/LeftSidebarButton.qml   |   3 +-
  .../ii/modules/ii/sidebarLeft/HomelabTab.qml  |  71 +++++++
  .../ii/sidebarLeft/SidebarLeftContent.qml     |  38 +++-
- .../ii/sidebarLeft/homelab/ServerRow.qml      | 163 ++++++++++++++++
- .../quickshell/ii/services/Homelab.qml        | 178 ++++++++++++++++++
+ .../ii/sidebarLeft/homelab/ServerRow.qml      | 163 +++++++++++++++
+ .../quickshell/ii/services/Homelab.qml        | 187 ++++++++++++++++++
  .../.config/quickshell/ii/services/homelab.js |  37 ++++
- 10 files changed, 554 insertions(+), 6 deletions(-)
- create mode 100644 dots/.config/quickshell/ii/modules/ii/bar/HomelabPill.qml
+ 9 files changed, 527 insertions(+), 6 deletions(-)
  create mode 100644 dots/.config/quickshell/ii/modules/ii/sidebarLeft/HomelabTab.qml
  create mode 100644 dots/.config/quickshell/ii/modules/ii/sidebarLeft/homelab/ServerRow.qml
  create mode 100644 dots/.config/quickshell/ii/services/Homelab.qml
@@ -48,88 +46,46 @@ index 7eecabbb..4bf1adad 100644
                      property bool allowNsfw: false
                      property string defaultProvider: "yandere"
 diff --git a/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml b/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml
-index 94503f5b..d240b76c 100644
+index 94503f5b..ff8f0f99 100644
 --- a/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml
 +++ b/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml
-@@ -123,6 +123,8 @@ Item { // Bar content region
-                 Layout.fillWidth: root.useShortenedForm === 2
-             }
+@@ -340,6 +340,36 @@ Item { // Bar content region
+                 property real realSpacing: 0
+                 spacing: 0
  
-+            HomelabPill {}
++                Revealer {
++                    reveal: Homelab.attention
++                    Layout.alignment: Qt.AlignVCenter
++                    Layout.rightMargin: reveal ? popoutIconsRow.realSpacing : 0
++                    RippleButton {
++                        id: homelabButton
++                        implicitWidth: homelabIcon.implicitWidth + 10 * 2
++                        implicitHeight: homelabIcon.implicitHeight + 5 * 2
++                        buttonRadius: Appearance.rounding.full
 +
-             Media {
-                 visible: root.useShortenedForm < 2
-                 Layout.fillWidth: true
-diff --git a/dots/.config/quickshell/ii/modules/ii/bar/HomelabPill.qml b/dots/.config/quickshell/ii/modules/ii/bar/HomelabPill.qml
-new file mode 100644
-index 00000000..5bd83494
---- /dev/null
-+++ b/dots/.config/quickshell/ii/modules/ii/bar/HomelabPill.qml
-@@ -0,0 +1,64 @@
-+import qs
-+import qs.modules.common
-+import qs.modules.common.widgets
-+import qs.services
-+import QtQuick
-+import QtQuick.Layouts
++                        onClicked: {
++                            GlobalStates.sidebarLeftTab = "homelab";
++                            GlobalStates.sidebarLeftOpen = true;
++                        }
 +
-+MouseArea {
-+    id: root
-+    implicitWidth: icon.implicitWidth + 8
-+    implicitHeight: Appearance.sizes.barHeight
-+    hoverEnabled: !Config.options.bar.tooltips.clickToShow
-+    visible: Homelab.enabled
-+    cursorShape: Qt.PointingHandCursor
++                        MaterialSymbol {
++                            id: homelabIcon
++                            anchors.centerIn: parent
++                            text: "dns"
++                            iconSize: Appearance.font.pixelSize.larger
++                            color: Homelab.stateColors[Homelab.pill]
++                        }
 +
-+    onClicked: {
-+        GlobalStates.sidebarLeftTab = "homelab";
-+        GlobalStates.sidebarLeftOpen = true;
-+    }
-+
-+    MaterialSymbol {
-+        id: icon
-+        anchors.centerIn: parent
-+        text: "dns"
-+        iconSize: Appearance.font.pixelSize.larger
-+        color: Homelab.stateColors[Homelab.pill]
-+    }
-+
-+    StyledPopup {
-+        hoverTarget: root
-+
-+        ColumnLayout {
-+            anchors.centerIn: parent
-+            spacing: 4
-+
-+            StyledPopupHeaderRow {
-+                icon: "dns"
-+                label: Translation.tr("Homelab")
-+            }
-+            StyledPopupValueRow {
-+                visible: Homelab.status === null
-+                icon: "cloud_off"
-+                label: Homelab.error.length > 0 ? Homelab.error : Translation.tr("no data")
-+                value: ""
-+            }
-+            Repeater {
-+                model: Homelab.status ? Homelab.serverIds : []
-+                delegate: StyledPopupValueRow {
-+                    required property string modelData
-+                    readonly property var server: Homelab.status[modelData]
-+                    icon: server.active === "active" ? "check_circle" : server.active === "failed" ? "error" : "pause_circle"
-+                    label: ({ spt: "SPT", hl1: "Headless 1", hl2: "Headless 2", mc: "Minecraft" })[modelData]
-+                    value: server.active + (server.players > 0 ? " · " + server.players : "")
++                        PopupToolTip {
++                            anchorEdges: (!Config.options.bar.bottom && !Config.options.bar.vertical) ? Edges.Bottom : Edges.Top
++                            text: Homelab.summary
++                        }
++                    }
 +                }
-+            }
-+            StyledPopupValueRow {
-+                visible: Homelab.status !== null
-+                icon: "backup"
-+                label: Translation.tr("Backups")
-+                value: Homelab.backupText(Homelab.status?.backups.restic) + " / " + Homelab.backupText(Homelab.status?.backups.spt)
-+            }
-+        }
-+    }
-+}
++
+                 Revealer {
+                     reveal: DotfilesUpdates.count > 0
+                     Layout.alignment: Qt.AlignVCenter
 diff --git a/dots/.config/quickshell/ii/modules/ii/bar/LeftSidebarButton.qml b/dots/.config/quickshell/ii/modules/ii/bar/LeftSidebarButton.qml
 index 31f914b0..b08a8a64 100644
 --- a/dots/.config/quickshell/ii/modules/ii/bar/LeftSidebarButton.qml
@@ -467,10 +423,10 @@ index 00000000..8b2cafa8
 +}
 diff --git a/dots/.config/quickshell/ii/services/Homelab.qml b/dots/.config/quickshell/ii/services/Homelab.qml
 new file mode 100644
-index 00000000..8234c2fe
+index 00000000..60ab65a2
 --- /dev/null
 +++ b/dots/.config/quickshell/ii/services/Homelab.qml
-@@ -0,0 +1,178 @@
+@@ -0,0 +1,187 @@
 +pragma Singleton
 +pragma ComponentBehavior: Bound
 +
@@ -499,6 +455,15 @@ index 00000000..8234c2fe
 +    property real actionDoneAt: 0
 +    readonly property bool busy: root.actionPending
 +    readonly property string pill: HL.pillState(root.status, root.pings, root.nowSec)
++
++    readonly property bool attention: root.enabled && root.pill !== "ok" && (root.status !== null || root.error.length > 0)
++    readonly property string summary: {
++        if (!root.status) return root.error;
++        const names = { spt: "SPT", hl1: "Headless 1", hl2: "Headless 2", mc: "Minecraft" };
++        const lines = root.serverIds.map(id => names[id] + ": " + root.status[id].active + (root.status[id].players > 0 ? " (" + root.status[id].players + ")" : ""));
++        lines.push(Translation.tr("Backups: restic %1 · spt %2").arg(root.backupText(root.status.backups.restic)).arg(root.backupText(root.status.backups.spt)));
++        return lines.join("\n");
++    }
 +
 +    function buttonsOf(server) {
 +        return HL.buttons(server);
