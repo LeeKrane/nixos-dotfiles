@@ -1,5 +1,9 @@
 # SPT 4.1.6 + Fika: the server and two headless raid hosts as lingering home-manager user
-# services, plus the daily profile backup timer.
+# services, plus the daily profile backup timer. The three units are independent and manual: none
+# has WantedBy and none requires another. homelab-autostart starts those without an off-marker
+# (homelab-ctl, ~/.local/state/homelab-ctl/off/<id>) at login; the homelab panel and homelab-ctl
+# start, stop and mark them. A headless unit started while the server is down gives up after
+# five 255 s cycles (StartLimit) and shows as failed.
 #
 # The data is not managed by Nix: ~/spt-server, ~/spt-headless and ~/spt-headless-2. The second
 # headless unit runs ~/spt-headless/run-headless.sh with SPT_HEADLESS_ROOT=~/spt-headless-2.
@@ -62,11 +66,20 @@ let
     exit 1
   '';
 
+  autostart = pkgs.writeShellScript "homelab-autostart" ''
+    export PATH=${lib.makeBinPath [ pkgs.homelab-ctl ]}
+    off="''${XDG_STATE_HOME:-$HOME/.local/state}/homelab-ctl/off"
+    for id in spt hl1 hl2 mc; do
+      [ -e "$off/$id" ] || homelab-ctl start "$id" || true
+    done
+  '';
+
   headless = description: memHigh: memMax: extraEnv: {
     Unit = {
       Description = description;
       After = [ "spt-server.service" ];
-      Requires = [ "spt-server.service" ];
+      StartLimitIntervalSec = "30min";
+      StartLimitBurst = 5;
     };
     Service = {
       Type = "simple";
@@ -86,7 +99,6 @@ let
       TimeoutStopSec = 30;
       KillMode = "control-group";
     };
-    Install.WantedBy = [ "default.target" ];
   };
 in
 {
@@ -113,7 +125,23 @@ in
       };
     };
 
+    home.packages = [ pkgs.homelab-ctl ];
+
     systemd.user.services = {
+      homelab-autostart = {
+        Unit = {
+          Description = "Start the homelab game servers that are not disabled";
+          # A switch must not start servers that were stopped without being disabled.
+          X-RestartIfChanged = false;
+        };
+        Service = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+          ExecStart = autostart;
+        };
+        Install.WantedBy = [ "default.target" ];
+      };
+
       spt-server = {
         # No network ordering: network-online.target is not part of the user manager.
         Unit.Description = "SPT 4.1.6 server (Fika backend, TCP 6969)";
@@ -130,7 +158,6 @@ in
           MemoryMax = "6G";
           TimeoutStopSec = 120;
         };
-        Install.WantedBy = [ "default.target" ];
       };
 
       spt-headless = headless "Fika headless client 1 (main server raid host, UDP 25565)" "9G" "11G" [ ];

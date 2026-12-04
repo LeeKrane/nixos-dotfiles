@@ -1,6 +1,7 @@
 # restic backup to the external drive (backup-drive.nix). CouchDB writes append-only files
 # continuously, so the job stops its container for the run and the cleanup command restarts it,
-# also after a failed backup. Pruning is a separate weekly unit so the stop lasts only as long
+# also after a failed backup. The Minecraft world (/var/lib/mc-horror) stays online: prepare sends
+# save-off and save-all flush to its console FIFO, cleanup sends save-on, also after a failure. Pruning is a separate weekly unit so the stop lasts only as long
 # as the backup. Secret `restic/repo-password`; without the `restic` section the job is off.
 {
   config,
@@ -17,6 +18,16 @@ let
   repository = "/mnt/backup/restic/taragarmr";
   passwordFile = config.sops.secrets."restic/repo-password".path;
   retention = (import ../../lib/backup-retention.nix).primary;
+  user = config.krane.user.name;
+  mcDir = "/var/lib/mc-horror";
+  # Root reaches krane's user manager through the machine bus; the FIFO exists only while it runs.
+  mcActive = ''
+    mc_uid=$(id -u ${user})
+    mc_fifo=/run/user/$mc_uid/minecraft-server.stdin
+    mc_active() {
+      ${systemctl} --machine=${user}@.host --user is-active --quiet minecraft-server.service && [ -p "$mc_fifo" ]
+    }
+  '';
 
   claudeMem = hostSecrets.hasSection "claude-mem-hub";
   claudeMemUnits = map (n: "docker-claude-mem-hub${n}.service") [
@@ -40,11 +51,25 @@ let
       cp -a ${home}/$root/game/HeadlessConfig.json* ${stage}/$root/game/ 2>/dev/null || true
     done
     cp -a ${home}/.config/teamclaude.json ${stage}/ 2>/dev/null || true
+
+    ${mcActive}
+    if mc_active; then
+      before=$(wc -l < ${mcDir}/logs/latest.log 2>/dev/null || echo 0)
+      timeout 5 bash -c 'printf "save-off\nsave-all flush\n" > "$1"' _ "$mc_fifo" || true
+      saved=0
+      for _ in $(seq 60); do
+        if tail -n +$((before + 1)) ${mcDir}/logs/latest.log 2>/dev/null | grep -q 'Saved the game'; then saved=1; break; fi
+        sleep 1
+      done
+      [ "$saved" = 1 ] || echo "minecraft-server: no save confirmation within 60 s, backing up anyway" >&2
+    fi
     exit 0
   '';
   cleanup = pkgs.writeShellScript "taragarmr-backup-cleanup" ''
     ${systemctl} start docker-couchdb.service || true
     ${lib.optionalString claudeMem "${systemctl} start ${toString claudeMemUnits} || true"}
+    ${mcActive}
+    if mc_active; then timeout 5 bash -c 'printf "save-on\n" > "$1"' _ "$mc_fifo" || true; fi
     rm -rf ${stage}
   '';
 in
@@ -65,6 +90,7 @@ in
       paths = [
         "/srv/couchdb"
         "${home}/spt-server"
+        mcDir
         stage
       ]
       ++ lib.optionals claudeMem [ "/srv/claude-mem-hub" ];
@@ -75,6 +101,8 @@ in
         "${home}/spt-server/SPT_Runtime/user/cache"
         "${home}/spt-server/SPT_Runtime/user/logs"
         "${home}/spt-server/SPT_Runtime/*.dll"
+        "${mcDir}/logs"
+        "${mcDir}/crash-reports"
       ];
       # Only the prune takes an exclusive lock; bounds the CouchDB downtime if they overlap.
       retryLock = "10m";
