@@ -53,6 +53,7 @@ in
     wget
     curl
     caveman-cli
+    lua5_4
 
     # sshd is enabled (modules/nixos/common/users.nix) only so sshd-keygen creates the host key
     # sops-nix derives its age identity from; listed explicitly, not a transitive dep of the client.
