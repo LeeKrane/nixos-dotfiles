@@ -36,7 +36,7 @@ in
                 claude $argv
             return
         end
-        set -l np localhost,.localhost,127.0.0.1,::1,$hostname
+        set -l np localhost,.localhost,127.0.0.1,::1,$hostname,cmem.krane.dev
         # A bare `*` would exempt api.anthropic.com too and bypass teamclaude, so it is dropped.
         for v in $NO_PROXY $no_proxy
             set v (string split , -- $v | string match -rv -- '^\*?$' | string join ,)

@@ -36,7 +36,7 @@ Keys read by modules:
 
 ### claude-mem-hub section
 
-`claude-mem-hub/env` is an env file with `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `DATABASE_URL` (`postgres://USER:PASSWORD@127.0.0.1:5432/DB`), `SYNC_TOKEN`, `SYNC_USER_ID` and `CMEM_INTERNAL_PROJECTOR_SECRET`. Generate each secret with `openssl rand -hex 32` (use hex for `POSTGRES_PASSWORD` so the URL needs no escaping); `SYNC_USER_ID` is any fixed string, for example `krane`. Without the section the hub is off. It listens on `192.168.82.1:37878` (wg0 only). Each device sets `CLAUDE_MEM_CLOUD_SYNC_HUB_URL=http://192.168.82.1:37878`, `CLAUDE_MEM_CLOUD_SYNC_TOKEN=<SYNC_TOKEN>`, `CLAUDE_MEM_CLOUD_SYNC_USER_ID=<SYNC_USER_ID>` and `CLAUDE_MEM_CLOUD_SYNC_WS=false`.
+`claude-mem-hub/env` is an env file with `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `DATABASE_URL` (`postgres://USER:PASSWORD@127.0.0.1:5432/DB`), `SYNC_TOKEN`, `SYNC_USER_ID` and `CMEM_INTERNAL_PROJECTOR_SECRET`. Generate each secret with `openssl rand -hex 32` (use hex for `POSTGRES_PASSWORD` so the URL needs no escaping); `SYNC_USER_ID` is any fixed string, for example `krane`. Without the section the hub is off. Caddy serves it as `https://cmem.krane.dev:37878` (wg0 only; desktops map the name to `192.168.82.1`). Each device sets `CLAUDE_MEM_CLOUD_SYNC_HUB_URL=https://cmem.krane.dev:37878`, `CLAUDE_MEM_CLOUD_SYNC_TOKEN=<SYNC_TOKEN>`, `CLAUDE_MEM_CLOUD_SYNC_USER_ID=<SYNC_USER_ID>` and `CLAUDE_MEM_CLOUD_SYNC_WS=false`.
 
 ### Per-section gating
 

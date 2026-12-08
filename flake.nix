@@ -681,10 +681,12 @@
         claude-mem-eval =
           let
             inherit (nixpkgs) lib;
-            containers =
+            cfg =
               (self.nixosConfigurations.taragarmr.extendModules {
                 specialArgs.forceClaudeMem = true;
-              }).config.virtualisation.oci-containers.containers;
+              }).config;
+            containers = cfg.virtualisation.oci-containers.containers;
+            vhost = cfg.services.caddy.virtualHosts."cmem.krane.dev:37878".extraConfig or "";
             cm = lib.filterAttrs (n: _: lib.hasPrefix "claude-mem-hub" n) containers;
             hostNet = n: cm.${n}.ports == [ ] && cm.${n}.extraOptions == [ "--network=host" ];
             hub = cm.claude-mem-hub.environment;
@@ -702,8 +704,15 @@
                 "claude-mem-hub"
                 "claude-mem-hub-stub"
               ]
-              ++ lib.optional (hub.HOST != (import ./lib/wireguard.nix).wg0.hub.ip) "hub HOST is not the wg0 IP"
-              ++ lib.optional (!(hub ? PORT)) "hub PORT is unset"
+              ++ lib.optional (hub.HOST != "127.0.0.1") "hub does not bind loopback"
+              ++ lib.optional (
+                !lib.hasInfix "reverse_proxy 127.0.0.1:${hub.PORT or ""}" vhost
+              ) "caddy does not proxy cmem.krane.dev:37878 to the hub"
+              ++ lib.optional (
+                !lib.elem "cmem.krane.dev" (
+                  self.nixosConfigurations.tariognatha.config.networking.hosts."192.168.82.1" or [ ]
+                )
+              ) "desktops do not resolve cmem.krane.dev to the wg0 IP"
               ++ lib.optional (stub.STUB_HOST != "127.0.0.1") "stub does not bind loopback";
           in
           lib.throwIf (failed != [ ]) "checks.claude-mem-eval: ${lib.concatStringsSep ", " failed}" (

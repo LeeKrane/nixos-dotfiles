@@ -1,4 +1,5 @@
-# claude-mem sync hub for the devices' local claude-mem (cloud sync), reachable only over wg0.
+# claude-mem sync hub for the devices' local claude-mem (cloud sync), reachable only over wg0 as
+# https://cmem.krane.dev:37878 (Caddy TLS; desktops map the name to the wg0 IP).
 # Devices keep generating memories locally; the hub stores and relays them. Secret
 # claude-mem-hub/env: an env file with POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB, DATABASE_URL
 # (to 127.0.0.1:5432), SYNC_TOKEN, SYNC_USER_ID and CMEM_INTERNAL_PROJECTOR_SECRET. Without the
@@ -14,7 +15,6 @@
 }@args:
 let
   hostSecrets = import ../../lib/host-secrets.nix { inherit lib hostName; };
-  wgIp = (import ../../lib/wireguard.nix).wg0.hub.ip;
   version = "v17.1.1";
   src = pkgs.fetchFromGitHub {
     owner = "thedotmack";
@@ -26,6 +26,11 @@ let
   envFile = config.sops.secrets."claude-mem-hub/env".path;
   docker = lib.getExe config.virtualisation.docker.package;
   stubUrl = "http://127.0.0.1:37879";
+  restartForever = {
+    unitConfig.StartLimitIntervalSec = 0;
+    serviceConfig.RestartSec = 5;
+  };
+  hubPort = "37881";
 
   stub = pkgs.writeText "claude-mem-hub-stub.js" ''
     import { createHash, timingSafeEqual } from "node:crypto";
@@ -54,12 +59,6 @@ let
       },
     });
   '';
-  afterWg = {
-    after = [ "wg-quick-wg0.service" ];
-    wants = [ "wg-quick-wg0.service" ];
-    unitConfig.StartLimitIntervalSec = 0;
-    serviceConfig.RestartSec = 5;
-  };
 in
 {
   config = lib.mkIf (args.forceClaudeMem or false || hostSecrets.hasSection "claude-mem-hub") {
@@ -103,8 +102,8 @@ in
         pull = "never";
         environmentFiles = [ envFile ];
         environment = {
-          HOST = wgIp;
-          PORT = "37878";
+          HOST = "127.0.0.1";
+          PORT = hubPort;
           TOKEN_VERIFY_URL = "${stubUrl}/verify";
           INTERNAL_PROJECTOR_URL = "${stubUrl}/project";
         };
@@ -115,6 +114,10 @@ in
         extraOptions = [ "--network=host" ];
       };
     };
+
+    services.caddy.virtualHosts."cmem.krane.dev:37878".extraConfig = ''
+      reverse_proxy 127.0.0.1:${hubPort}
+    '';
 
     systemd.services = lib.mkMerge [
       {
@@ -130,7 +133,6 @@ in
             ${docker} image inspect ${image} >/dev/null 2>&1 || ${docker} build -t ${image} ${src}/services/sync-api
           '';
         };
-        docker-claude-mem-hub = afterWg;
       }
       (lib.genAttrs
         (map (n: "docker-claude-mem-hub${n}") [
@@ -143,6 +145,7 @@ in
           after = [ "claude-mem-hub-image.service" ];
         })
       )
+      { docker-claude-mem-hub = restartForever; }
     ];
   };
 }
