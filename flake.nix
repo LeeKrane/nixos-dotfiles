@@ -719,6 +719,44 @@
             pkgs.runCommand "krane-claude-mem-eval" { } "touch $out"
           );
 
+        claude-mem-sync-eval =
+          let
+            inherit (nixpkgs) lib;
+            cfg =
+              (self.nixosConfigurations.tariognatha.extendModules {
+                specialArgs.forceClaudeMemSync = true;
+              }).config;
+            user = cfg.krane.user.name;
+            secret = cfg.sops.secrets."claude-mem-sync/token" or { };
+            svc = cfg.systemd.services.claude-mem-sync or { };
+            failed =
+              lib.optional ((secret.owner or null) != user) "token is not owned by ${user}"
+              ++ lib.optional ((secret.mode or null) != "0400") "token mode is not 0400"
+              ++ lib.optional (
+                !lib.elem "claude-mem-sync.service" (secret.restartUnits or [ ])
+              ) "token change does not rerun the unit"
+              ++ lib.optional ((svc.serviceConfig.User or null) != user) "unit does not run as ${user}"
+              ++ lib.optional (
+                (svc.environment.TOKEN_FILE or null) != (secret.path or "")
+              ) "unit does not read the sops token";
+          in
+          lib.throwIf (failed != [ ]) "checks.claude-mem-sync-eval: ${lib.concatStringsSep ", " failed}" (
+            pkgs.runCommand "krane-claude-mem-sync-eval" { nativeBuildInputs = [ pkgs.jq ]; } ''
+              printf '%s\n' tok123 > token
+              echo '{"KEEP":"x","CLAUDE_MEM_CLOUD_SYNC_WS":"true"}' > settings.json
+              SETTINGS=$PWD/settings.json TOKEN_FILE=$PWD/token ${svc.serviceConfig.ExecStart}
+              jq -e '.KEEP == "x" and .CLAUDE_MEM_CLOUD_SYNC_TOKEN == "tok123"
+                and .CLAUDE_MEM_CLOUD_SYNC_USER_ID == "${user}"
+                and .CLAUDE_MEM_CLOUD_SYNC_HUB_URL == "https://cmem.krane.dev:37878"
+                and .CLAUDE_MEM_CLOUD_SYNC_WS == "false"' settings.json
+              [ "$(stat -c %a settings.json)" = 600 ]
+              rm settings.json
+              SETTINGS=$PWD/new/settings.json TOKEN_FILE=$PWD/token ${svc.serviceConfig.ExecStart}
+              jq -e '.CLAUDE_MEM_CLOUD_SYNC_TOKEN == "tok123"' new/settings.json
+              touch $out
+            ''
+          );
+
         teamclaude-sync-eval =
           let
             inherit (nixpkgs) lib;

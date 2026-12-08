@@ -28,6 +28,7 @@ Keys read by modules:
 | `couchdb/env` | `hosts/taragarmr/couchdb.nix`; taragarmr only | `root:0400` |
 | `teamclaude-sync/token` | `modules/nixos/common/teamclaude-quota-sync.nix`, `hosts/taragarmr/teamclaude-quota-sync-hub.nix`; taragarmr and the three desktops | `krane:0400` |
 | `claude-mem-hub/env` | `hosts/taragarmr/claude-mem.nix`; taragarmr only | `root:0400` |
+| `claude-mem-sync/token` | `modules/nixos/common/claude-mem-sync.nix`; desktops running claude-mem | owner `krane`, `0400` |
 | `restic/repo-password` | `hosts/taragarmr/backup.nix`; taragarmr only | `root:0400` |
 
 ### teamclaude-sync section
@@ -36,7 +37,11 @@ Keys read by modules:
 
 ### claude-mem-hub section
 
-`claude-mem-hub/env` is an env file with `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `DATABASE_URL` (`postgres://USER:PASSWORD@127.0.0.1:5432/DB`), `SYNC_TOKEN`, `SYNC_USER_ID` and `CMEM_INTERNAL_PROJECTOR_SECRET`. Generate each secret with `openssl rand -hex 32` (use hex for `POSTGRES_PASSWORD` so the URL needs no escaping); `SYNC_USER_ID` is any fixed string, for example `krane`. Without the section the hub is off. Caddy serves it as `https://cmem.krane.dev:37878` (wg0 only; desktops map the name to `192.168.82.1`). Each device sets `CLAUDE_MEM_CLOUD_SYNC_HUB_URL=https://cmem.krane.dev:37878`, `CLAUDE_MEM_CLOUD_SYNC_TOKEN=<SYNC_TOKEN>`, `CLAUDE_MEM_CLOUD_SYNC_USER_ID=<SYNC_USER_ID>` and `CLAUDE_MEM_CLOUD_SYNC_WS=false`.
+`claude-mem-hub/env` is an env file with `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `DATABASE_URL` (`postgres://USER:PASSWORD@127.0.0.1:5432/DB`), `SYNC_TOKEN`, `SYNC_USER_ID` and `CMEM_INTERNAL_PROJECTOR_SECRET`. Generate each secret with `openssl rand -hex 32` (use hex for `POSTGRES_PASSWORD` so the URL needs no escaping); `SYNC_USER_ID` is any fixed string, for example `krane`. Without the section the hub is off. Caddy serves it as `https://cmem.krane.dev:37878` (wg0 only; desktops map the name to `192.168.82.1`). Devices get their sync settings from the `claude-mem-sync` section.
+
+### claude-mem-sync section
+
+`claude-mem-sync/token` is the hub's `SYNC_TOKEN`. With the section, the `claude-mem-sync` unit merges it, `CLAUDE_MEM_CLOUD_SYNC_USER_ID=krane`, `CLAUDE_MEM_CLOUD_SYNC_HUB_URL=https://cmem.krane.dev:37878` and `CLAUDE_MEM_CLOUD_SYNC_WS=false` into `~/.claude-mem/settings.json` at boot and on every token change; the hub's `SYNC_USER_ID` must be `krane`. Rotating the token means editing `taragarmr.yaml` and every desktop file, then restarting each claude-mem worker (it reads the token only at start).
 
 ### Per-section gating
 

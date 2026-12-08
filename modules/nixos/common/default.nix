@@ -10,6 +10,7 @@
     ./shells.nix
     ./claude.nix
     ./teamclaude-quota-sync.nix
+    ./claude-mem-sync.nix
   ];
 
   programs.nix-ld.enable = true;
