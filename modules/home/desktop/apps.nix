@@ -59,6 +59,8 @@ in
       # the CouchDB credentials).
       obsidian
 
+      onlyoffice-desktopeditors
+
       # Networking / downloads
       qbittorrent
       proton-vpn
