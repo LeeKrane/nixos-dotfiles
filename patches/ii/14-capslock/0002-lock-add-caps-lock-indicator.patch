@@ -1,0 +1,42 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: krane <chris@krane.dev>
+Date: Mon, 14 Dec 2026 13:51:58 +0100
+Subject: [PATCH] lock: add caps lock indicator
+
+---
+ .../ii/modules/ii/lock/LockSurface.qml        | 22 +++++++++++++++++++
+ 1 file changed, 22 insertions(+)
+
+diff --git a/dots/.config/quickshell/ii/modules/ii/lock/LockSurface.qml b/dots/.config/quickshell/ii/modules/ii/lock/LockSurface.qml
+index 4eb709c0..6b7aa36a 100644
+--- a/dots/.config/quickshell/ii/modules/ii/lock/LockSurface.qml
++++ b/dots/.config/quickshell/ii/modules/ii/lock/LockSurface.qml
+@@ -96,6 +96,28 @@ MouseArea {
+     //     }
+     // }
+ 
++    Toolbar {
++        id: capsLockIsland
++        anchors {
++            horizontalCenter: mainIsland.horizontalCenter
++            bottom: mainIsland.top
++            bottomMargin: 10
++        }
++        scale: root.toolbarScale
++        colBackground: Appearance.m3colors.m3errorContainer
++        opacity: CapsLock.active ? root.toolbarOpacity : 0
++        visible: opacity > 0
++        Behavior on opacity {
++            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
++        }
++
++        IconAndTextPair {
++            icon: "keyboard_capslock_badge"
++            text: Translation.tr("Caps Lock on")
++            color: Appearance.m3colors.m3onErrorContainer
++        }
++    }
++
+     // Main toolbar: password box
+     Toolbar {
+         id: mainIsland

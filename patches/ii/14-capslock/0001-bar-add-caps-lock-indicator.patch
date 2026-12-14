@@ -1,0 +1,127 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: krane <chris@krane.dev>
+Date: Mon, 14 Dec 2026 13:51:47 +0100
+Subject: [PATCH] bar: add caps lock indicator
+
+---
+ .../ii/modules/ii/bar/BarContent.qml          | 13 ++++
+ .../ii/verticalBar/VerticalBarContent.qml     | 14 +++++
+ .../quickshell/ii/services/CapsLock.qml       | 60 +++++++++++++++++++
+ 3 files changed, 87 insertions(+)
+ create mode 100644 dots/.config/quickshell/ii/services/CapsLock.qml
+
+diff --git a/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml b/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml
+index ff8f0f99..40fd9e7f 100644
+--- a/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml
++++ b/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml
+@@ -292,6 +292,19 @@ Item { // Bar content region
+                             color: rightSidebarButton.colText
+                         }
+                     }
++                    Revealer {
++                        reveal: CapsLock.active
++                        Layout.fillHeight: true
++                        Layout.rightMargin: reveal ? indicatorsRowLayout.realSpacing : 0
++                        Behavior on Layout.rightMargin {
++                            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
++                        }
++                        MaterialSymbol {
++                            text: "keyboard_capslock_badge"
++                            iconSize: Appearance.font.pixelSize.larger
++                            color: Appearance.m3colors.m3error
++                        }
++                    }
+                     HyprlandXkbIndicator {
+                         Layout.alignment: Qt.AlignVCenter
+                         Layout.rightMargin: indicatorsRowLayout.realSpacing
+diff --git a/dots/.config/quickshell/ii/modules/ii/verticalBar/VerticalBarContent.qml b/dots/.config/quickshell/ii/modules/ii/verticalBar/VerticalBarContent.qml
+index 67ab37fb..d223be57 100644
+--- a/dots/.config/quickshell/ii/modules/ii/verticalBar/VerticalBarContent.qml
++++ b/dots/.config/quickshell/ii/modules/ii/verticalBar/VerticalBarContent.qml
+@@ -313,6 +313,20 @@ Item { // Bar content region
+                             color: rightSidebarButton.colText
+                         }
+                     }
++                    Revealer {
++                        vertical: true
++                        reveal: CapsLock.active
++                        Layout.fillWidth: true
++                        Layout.bottomMargin: reveal ? indicatorsColumnLayout.realSpacing : 0
++                        Behavior on Layout.bottomMargin {
++                            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
++                        }
++                        MaterialSymbol {
++                            text: "keyboard_capslock_badge"
++                            iconSize: Appearance.font.pixelSize.larger
++                            color: Appearance.m3colors.m3error
++                        }
++                    }
+                     Bar.HyprlandXkbIndicator {
+                         vertical: true
+                         Layout.alignment: Qt.AlignHCenter
+diff --git a/dots/.config/quickshell/ii/services/CapsLock.qml b/dots/.config/quickshell/ii/services/CapsLock.qml
+new file mode 100644
+index 00000000..42d75e23
+--- /dev/null
++++ b/dots/.config/quickshell/ii/services/CapsLock.qml
+@@ -0,0 +1,60 @@
++pragma Singleton
++
++import QtQuick
++import Quickshell
++import Quickshell.Io
++import Quickshell.Hyprland
++import qs
++
++Singleton {
++    id: root
++    property bool active: false
++    property bool rerun: false
++
++    function refresh() {
++        if (devicesProc.running) {
++            rerun = true;
++            return;
++        }
++        devicesProc.running = true;
++    }
++
++    Component.onCompleted: refresh()
++
++    Connections {
++        target: GlobalStates
++        function onScreenLockedChanged() {
++            root.refresh();
++        }
++    }
++
++    Timer {
++        id: refreshTimer
++        interval: 20
++        onTriggered: root.refresh()
++    }
++
++    GlobalShortcut {
++        name: "capsLockChanged"
++        description: "Re-reads the Caps Lock state after a Caps Lock key press"
++        onPressed: refreshTimer.restart()
++        onReleased: refreshTimer.restart()
++    }
++
++    Process {
++        id: devicesProc
++        command: ["hyprctl", "-j", "devices"]
++        stdout: StdioCollector {
++            id: devicesCollector
++            onStreamFinished: {
++                try {
++                    root.active = JSON.parse(devicesCollector.text).keyboards.some(kb => kb.capsLock === true);
++                } catch (e) {}
++                if (root.rerun) {
++                    root.rerun = false;
++                    Qt.callLater(root.refresh);
++                }
++            }
++        }
++    }
++}

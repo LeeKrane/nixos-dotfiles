@@ -256,7 +256,7 @@ is lost.
 
 `patches/ii/` holds one `git format-patch` series per sub-project:
 `01-fixes`, `02-translator`, `04-agents`, `05-settings`, `06-notifications`,
-`07-idle`, `08-bar-popouts`, `09-end4pc-fixes`, `10-icon-picker`, `11-lock`, `12-update-badge` and `13-homelab`. `lib/mk-host.nix` applies
+`07-idle`, `08-bar-popouts`, `09-end4pc-fixes`, `10-icon-picker`, `11-lock`, `12-update-badge`, `13-homelab` and `14-capslock`. `lib/mk-host.nix` applies
 them with `applyPatches`, after `patches/illogical-flake-cheatsheet-fkeys.patch`,
 to build the `dots-hyprland-patched` source the soymou module copies:
 directories in
@@ -373,6 +373,10 @@ Bar badge for pending updates, shown only when something is open: a `ci/flake-up
 ### `13-homelab`
 
 Homelab bar icon (in the popout icons row, shown only while the pill state is not ok) and left-sidebar "Homelab" tab for the four game servers on taragarmr (SPT, two headless clients, Minecraft-Horror). `services/Homelab.qml` polls `ssh homelab-panel homelab-ctl status` (alias in `modules/home/desktop/homelab-ssh.nix`; 60 s, 10 s with the tab visible, 3 s for 5 minutes after an action) plus a ping per WireGuard host (addresses hardcoded in the singleton, as in `lib/wireguard.nix`); `services/homelab.js` holds the button sets, the player-confirmation rule and the pill colour. Buttons stay disabled until a poll that started after the action finished. The icon opens the tab through `GlobalStates.sidebarLeftTab`; `sidebar.homelab.enable` turns both off and also keeps the left bar button visible. The helper `scripts/homelab-ctl.sh` and the units live in `hosts/taragarmr/{spt,mc-horror,backup}.nix`. Tests: `bash scripts/tests/homelab-ctl-test.sh`, `node scripts/ii-agents/test-homelab.mjs [<ii root>]`.
+
+### `14-capslock`
+
+Caps Lock indicator: `keyboard_capslock_badge` in `m3error` before the layout code in the horizontal and vertical bar (both `bar.iconPopouts` modes), and a "Caps Lock on" island above the lock password field. `modules/home/desktop/capslock.nix` binds `Caps_Lock` (`release`, `transparent`, `locked`) to the global shortcut `quickshell:capsLockChanged`. `services/CapsLock.qml` waits 20 ms after the shortcut, then reads `hyprctl -j devices` and sets `active` when any keyboard has `capsLock`. It also reads at startup and on lock. Hyprland keeps caps per keyboard, so after toggling from two keyboards the indicator stays on until caps is pressed on the keyboard whose flag is set. The hyprlock path and the waffle shell are unchanged. Drop when pinned ii shows caps state.
 
 ### Workflow
 
