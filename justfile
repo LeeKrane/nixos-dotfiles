@@ -81,6 +81,20 @@ switch-remote HOST USER="krane":
 wake-tariognatha:
     ssh tarronax wake-tariognatha
 
+# Unlocks the ii lock screen from a terminal (e.g. over ssh) by typing the password, read without echo, into it.
+unlock:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export WAYLAND_DISPLAY=$(hyprctl instances -j | jq -r '.[0].wl_socket')
+    qs -c ii ipc call lock focus
+    read -rsp 'password: ' pw; echo
+    printf '%s' "$pw" | wtype -
+    unset pw
+    wtype -k Return
+    sleep 1
+    [ "$(qs -c ii ipc call lock isLocked)" = false ] || { echo 'still locked' >&2; exit 1; }
+    echo unlocked
+
 # Enables the pre-push lint hook (.githooks/pre-push) in this checkout.
 hooks:
     git config core.hooksPath .githooks
