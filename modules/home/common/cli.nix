@@ -46,6 +46,7 @@ in
     jq
     yq-go
     mc
+    tmux
     wireguard-tools
     rsync
     unzip
