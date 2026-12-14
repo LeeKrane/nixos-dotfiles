@@ -65,6 +65,10 @@ update:
 update-claude VERSION="":
     scripts/update-claude-code.sh {{ VERSION }}
 
+# Bumps only claude-desktop, newest by default or `just update-claude-desktop 19.9903.1`.
+update-claude-desktop VERSION="":
+    scripts/update-claude-desktop.sh {{ VERSION }}
+
 # nix flake lock in docker, only adds missing entries.
 lock:
     scripts/docker-check.sh lock

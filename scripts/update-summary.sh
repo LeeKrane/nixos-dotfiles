@@ -168,8 +168,8 @@ if [ -n "$trans_rows" ] || [ -n "$RAW_LOG" ]; then
   if [ -n "$RAW_LOG" ]; then
     echo '```'
     # The raw log interleaves `nix flake update` output with git's \r-updated fetch progress: split on \r, keep the lock-file warning, "• Updated input"
-    # lines, their quoted refs and the claude-code bump. grep finding nothing is not a failure.
-    keep_pattern="^(warning: |• |    '|  → |claude-code )"
+    # lines, their quoted refs and the claude-code and claude-desktop bumps. grep finding nothing is not a failure.
+    keep_pattern="^(warning: |• |    '|  → |claude-(code|desktop) )"
     tr '\r' '\n' <"$RAW_LOG" | grep -E "$keep_pattern" || true
     echo '```'
   fi

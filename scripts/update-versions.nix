@@ -65,6 +65,7 @@ let
         ] null inputs;
         # pkgs/default.nix overlays nixpkgs' claude-code, so this is the version pinned in pkgs/claude-code/manifest.zst.json.
         "claude-code" = attrByPath [ "pkgs" "claude-code" "version" ] null cfg;
+        "claude-desktop" = attrByPath [ "pkgs" "claude-desktop" "version" ] null cfg;
         Mesa = attrByPath [ "pkgs" "mesa" "version" ] null cfg;
         NixOS = attrByPath [ "config" "system" "nixos" "version" ] null cfg;
       }

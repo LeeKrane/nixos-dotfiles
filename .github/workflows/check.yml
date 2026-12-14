@@ -20,6 +20,10 @@ on:
         description: Build the server packages regardless of changed paths.
         type: boolean
         default: false
+      force-desktop-pkgs:
+        description: Build the desktop packages regardless of changed paths.
+        type: boolean
+        default: false
 
 # workflow_call: github.ref is the caller's ref; key on inputs.ref first.
 concurrency:
@@ -55,6 +59,8 @@ jobs:
         run: nix shell --inputs-from . nixpkgs#jq -c bash scripts/tests/update-select-lanes-test.sh
       - name: update-pr-body tests
         run: nix shell --inputs-from . nixpkgs#jq -c bash scripts/tests/update-pr-body-test.sh
+      - name: update-claude-desktop tests
+        run: nix shell --inputs-from . nixpkgs#curl nixpkgs#gawk nixpkgs#python3 -c bash scripts/tests/update-claude-desktop-test.sh
       - name: teamclaude-quota-sync tests
         run: nix shell --inputs-from . nixpkgs#nodejs_22 -c bash scripts/tests/teamclaude-quota-sync-test.sh
 
@@ -164,3 +170,33 @@ jobs:
       - name: server packages
         if: ${{ inputs.force-server-pkgs || steps.filter.outputs.server-pkgs == 'true' }}
         run: nix build --no-link .#nixosConfigurations.taragarmr.pkgs.server-upgrade .#nixosConfigurations.taragarmr.pkgs.claude-code
+
+  # The desktops update lane forces the build; a claude-desktop bump can break its asar patches.
+  desktop-pkgs:
+    runs-on: ubuntu-latest
+    # paths-filter lists a pull request's files through the REST API.
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        if: ${{ !inputs.force-desktop-pkgs }}
+        with:
+          filters: |
+            desktop-pkgs:
+              - 'pkgs/default.nix'
+              - 'pkgs/claude-desktop/**'
+              - 'pkgs/claude-code/**'
+              - 'flake.lock'
+              - 'overlays/**'
+              - 'flake.nix'
+              - '.github/workflows/check.yml'
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+        if: ${{ inputs.force-desktop-pkgs || steps.filter.outputs.desktop-pkgs == 'true' }}
+      - name: desktop packages
+        if: ${{ inputs.force-desktop-pkgs || steps.filter.outputs.desktop-pkgs == 'true' }}
+        run: nix build --no-link .#nixosConfigurations.tariognatha.pkgs.claude-desktop

@@ -46,6 +46,7 @@ jobs:
         env:
           INPUTS: ${{ steps.meta.outputs.inputs }}
           CLAUDE_CODE: ${{ steps.meta.outputs.claude_code }}
+          CLAUDE_DESKTOP: ${{ steps.meta.outputs.claude_desktop }}
         run: |
           set -o pipefail
           # A bare `nix flake update` would bump every input, the other lane's included.
@@ -55,21 +56,26 @@ jobs:
           if [ "$CLAUDE_CODE" = true ]; then
             scripts/update-claude-code.sh 2>&1 | tee -a "$RUNNER_TEMP/update.log"
           fi
+          if [ "$CLAUDE_DESKTOP" = true ]; then
+            scripts/update-claude-desktop.sh 2>&1 | tee -a "$RUNNER_TEMP/update.log"
+          fi
       - name: Check for changes
         id: diff
         run: |
-          if [ -z "$(git status --porcelain -- flake.lock pkgs/claude-code)" ]; then
+          if [ -z "$(git status --porcelain -- flake.lock pkgs/claude-code pkgs/claude-desktop)" ]; then
             echo "Nothing to update."
             echo "haschanges=false" >> "$GITHUB_OUTPUT"
           else
             echo "haschanges=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Save updated flake.lock and claude-code
+      - name: Save updated flake.lock, claude-code and claude-desktop
         if: steps.diff.outputs.haschanges == 'true'
         run: |
           cp flake.lock "$RUNNER_TEMP/flake.lock.new"
-          rm -rf "$RUNNER_TEMP/claude-code.new"
-          cp -r pkgs/claude-code "$RUNNER_TEMP/claude-code.new"
+          for p in claude-code claude-desktop; do
+            rm -rf "$RUNNER_TEMP/$p.new"
+            cp -r "pkgs/$p" "$RUNNER_TEMP/$p.new"
+          done
       - name: Evaluate changed hosts and package versions
         id: evals
         if: steps.diff.outputs.haschanges == 'true'
@@ -78,12 +84,14 @@ jobs:
         run: |
           apply='cfgs: let hosts = builtins.attrNames (builtins.fromJSON (builtins.getEnv "ROLES_JSON")); in { drvs = import ./scripts/host-drvs.nix cfgs hosts; versions = import ./scripts/update-versions.nix cfgs hosts; warnings = import ./scripts/host-warnings.nix cfgs hosts; }'
           nix eval --json --impure '.#nixosConfigurations' --apply "$apply" > "$RUNNER_TEMP/eval-after.json"
-          # HEAD still holds the pre-update content: if pkgs/claude-code is new, restore fails ("pathspec did not match") before anything is committed or pushed.
-          git restore --source=HEAD --worktree -- flake.lock pkgs/claude-code
+          # HEAD still holds the pre-update content: if pkgs/claude-code or pkgs/claude-desktop is new, restore fails ("pathspec did not match") before anything is committed or pushed.
+          git restore --source=HEAD --worktree -- flake.lock pkgs/claude-code pkgs/claude-desktop
           nix eval --json --impure '.#nixosConfigurations' --apply "$apply" > "$RUNNER_TEMP/eval-before.json"
-          rm -rf pkgs/claude-code
           cp "$RUNNER_TEMP/flake.lock.new" flake.lock
-          cp -r "$RUNNER_TEMP/claude-code.new" pkgs/claude-code
+          for p in claude-code claude-desktop; do
+            rm -rf "pkgs/$p"
+            cp -r "$RUNNER_TEMP/$p.new" "pkgs/$p"
+          done
           hosts="$(jq -cn --slurpfile a "$RUNNER_TEMP/eval-after.json" --slurpfile b "$RUNNER_TEMP/eval-before.json" \
             '$a[0].drvs as $A | $b[0].drvs as $B | [$A | keys[] | select($A[.] != $B[.])]')"
           echo "hosts=$hosts" >> "$GITHUB_OUTPUT"
@@ -120,7 +128,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add flake.lock pkgs/claude-code
+          git add flake.lock pkgs/claude-code pkgs/claude-desktop
           git commit -m "$COMMIT"
           # Pushed to a staging branch: the pr job moves ci/flake-update-<lane> to this commit only after building the PR body, so the branch head and the PR body change together.
           git push --force origin "HEAD:refs/heads/ci/flake-update-$LANE-staging"
@@ -139,10 +147,11 @@ jobs:
       ref: ${{ needs.update.outputs.sha }}
       force-nvim: true
       force-server-pkgs: ${{ inputs.lane == 'servers' }}
+      force-desktop-pkgs: ${{ inputs.lane == 'desktops' }}
 
   # Report-only, never gates the PR. HEAD~1 of the pushed commit is the pre-update base.
   # A fresh runner's store lacks the update job's .drv files, so it instantiates both states itself
-  # (flake.lock and pkgs/claude-code at HEAD~1, then HEAD).
+  # (flake.lock, pkgs/claude-code and pkgs/claude-desktop at HEAD~1, then HEAD).
   security:
     needs: update
     if: needs.update.outputs.changed == 'true' && needs.update.outputs.hosts != '[]'
@@ -166,9 +175,9 @@ jobs:
           HOSTS_JSON: ${{ needs.update.outputs.hosts }}
         run: |
           apply='cfgs: import ./scripts/host-drvs.nix cfgs (builtins.fromJSON (builtins.getEnv "HOSTS_JSON"))'
-          git restore --source=HEAD~1 --worktree -- flake.lock pkgs/claude-code
+          git restore --source=HEAD~1 --worktree -- flake.lock pkgs/claude-code pkgs/claude-desktop
           nix eval --json --impure '.#nixosConfigurations' --apply "$apply" > "$RUNNER_TEMP/drvs-before.json"
-          git restore --source=HEAD --worktree -- flake.lock pkgs/claude-code
+          git restore --source=HEAD --worktree -- flake.lock pkgs/claude-code pkgs/claude-desktop
           nix eval --json --impure '.#nixosConfigurations' --apply "$apply" > "$RUNNER_TEMP/drvs-after.json"
       - name: Compute cache week
         id: week

@@ -19,10 +19,12 @@ meta_desktops="$(bash "$SCRIPTS/update-lane-meta.sh" desktops 2>/dev/null || tru
 check 'meta servers: title' grep -qx 'title=Update server inputs' <<<"$meta_servers"
 check 'meta servers: commit' grep -qx 'commit=Update server inputs and claude-code' <<<"$meta_servers"
 check 'meta servers: claude-code' grep -qx 'claude_code=true' <<<"$meta_servers"
+check 'meta servers: no claude-desktop' grep -qx 'claude_desktop=false' <<<"$meta_servers"
 check 'meta servers: switch host' grep -qx 'switch_host=taragarmr' <<<"$meta_servers"
 check 'meta desktops: title' grep -qx 'title=Update desktop inputs' <<<"$meta_desktops"
-check 'meta desktops: commit' grep -qx 'commit=Update desktop inputs' <<<"$meta_desktops"
+check 'meta desktops: commit' grep -qx 'commit=Update desktop inputs and claude-desktop' <<<"$meta_desktops"
 check 'meta desktops: no claude-code' grep -qx 'claude_code=false' <<<"$meta_desktops"
+check 'meta desktops: claude-desktop' grep -qx 'claude_desktop=true' <<<"$meta_desktops"
 # shellcheck disable=SC2016 # eval expands it, on purpose
 check 'meta unknown lane fails' eval '! bash "$SCRIPTS/update-lane-meta.sh" nope >/dev/null 2>&1'
 
