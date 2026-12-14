@@ -33,7 +33,7 @@ in
             # Mode in its env and no base URL.
             env -u HTTPS_PROXY -u https_proxy -u CLAUDE_CODE_EXPERIMENTAL_CODE_MODE \
                 ANTHROPIC_BASE_URL=http://localhost:3456 \
-                claude $argv
+                claude --settings '{"env":{"CLAUDE_CODE_EXPERIMENTAL_CODE_MODE":""}}' $argv
             return
         end
         set -l np localhost,.localhost,127.0.0.1,::1,$hostname,cmem.krane.dev
@@ -92,7 +92,7 @@ in
         for v in HTTPS_PROXY https_proxy
             test "$$v" = http://127.0.0.1:3456; and set -a drop -u $v
         end
-        env $drop claude $argv
+        env $drop claude --settings '{"env":{"CLAUDE_CODE_EXPERIMENTAL_CODE_MODE":""}}' $argv
     end
   '';
 }

@@ -46,6 +46,7 @@ Every host autologins into Hyprland (`initial_session` in `modules/nixos/desktop
 | Windows dual-boot entry present, if expected. See [docs/INSTALL.md](INSTALL.md) "Windows dual-boot entry" | `sudo bootctl list` | All, if dual-booting |
 | Proton Drive mounted | `systemctl --user status proton-drive-mount` | All |
 | teamclaude proxy running with at least one seat (none yet: `teamclaude login` once per seat) | `systemctl --user status teamclaude; teamclaude status` | All |
+| Claude Desktop's Code tab runs the pinned claude-code through teamclaude's MITM (`pkgs/claude-desktop/teamclaude-cli.nix`; it fails if teamclaude is down) | In a Code session, `/status` shows the pinned version; `teamclaude status` counts the request; the session lists `Poll`, `REPL` and `advisor` (Code Mode) and `~/.config/Claude/logs/main.log` logs `mode=auto` | Desktops |
 | teamclaude-warmup running, one window per seat started at its offset | `systemctl --user status teamclaude-warmup; journalctl --user -u teamclaude-warmup -n 20` | taragarmr |
 | teamclaude-quota-sync agent running (`teamclaude-sync` section; code in `scripts/teamclaude-quota-sync/`, merges the newest quota reading per account across hosts via the taragarmr hub on wg0:37880 and injects it into the local proxy) | `systemctl --user status teamclaude-quota-sync; journalctl --user -u teamclaude-quota-sync -n 20` | taragarmr and desktops with the section |
 | teamclaude-quota-sync-hub running | `systemctl status teamclaude-quota-sync-hub` | taragarmr, with the section |

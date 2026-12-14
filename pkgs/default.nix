@@ -9,6 +9,10 @@ in
   caveman-cli = pkgs.callPackage ./caveman-cli/package.nix { };
   codegraph = pkgs.callPackage ./codegraph/package.nix { };
   claude-code = pkgs.callPackage ./claude-code/package.nix { };
+  claude-desktop = pkgs.callPackage ./claude-desktop/package.nix {
+    claude-code = pkgs.callPackage ./claude-desktop/teamclaude-cli.nix { };
+    commandLineArgs = "--password-store=gnome-libsecret";
+  };
   krane-ii-settings = pkgs.callPackage ./krane-ii-settings { };
 
   anydoc = pkgs.callPackage ./anydoc/package.nix { };

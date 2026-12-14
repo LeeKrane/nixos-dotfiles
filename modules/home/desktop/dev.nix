@@ -36,6 +36,7 @@
     docker-compose
     supabase-cli
     claude-code
+    claude-desktop
     rtk # Claude Code hooks
     codegraph # Claude Code hooks
     anydoc # converts office docs and PDFs to Markdown for Claude Code
