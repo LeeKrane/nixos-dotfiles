@@ -442,6 +442,9 @@
       "valueScroll": true,
       "visualize": false
     },
+    "homelab": {
+      "enable": true
+    },
     "keepRightSidebarLoaded": true,
     "quickSliders": {
       "enable": false,
