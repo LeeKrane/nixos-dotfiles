@@ -17,6 +17,7 @@
     ./cursor.nix
     ./session-target.nix
     ./qwertz-binds.nix
+    ./capslock.nix
     ./recording.nix
     ./drawing.nix
     ./flake-update-notify.nix

@@ -475,7 +475,8 @@ in
       default = "";
       description = ''
         Raw Lua inserted into custom/keybinds.lua after `unbinds` and before
-        `binds`, for local helper functions referenced from `binds.*.action`.
+        `binds`, for local helper functions referenced from `binds.*.action` and for
+        raw `hl.bind` calls that need flags `binds` lacks (locked, release, transparent).
       '';
     };
 
