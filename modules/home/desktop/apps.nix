@@ -100,18 +100,34 @@ in
         "image/svg+xml"
         "image/x-icon"
       ];
+      videoTypes = [
+        "video/mp4"
+        "video/x-matroska"
+        "video/webm"
+        "video/quicktime"
+        "video/x-msvideo"
+        "video/mpeg"
+        "video/ogg"
+        "video/x-flv"
+        "video/3gpp"
+        "video/mp2t"
+        "video/x-m4v"
+      ];
     in
     {
       enable = true;
-      defaultApplications = lib.genAttrs imageTypes (_: "com.interversehq.qView.desktop") // {
-        "inode/directory" = "org.kde.dolphin.desktop";
-        "x-scheme-handler/http" = zen;
-        "x-scheme-handler/https" = zen;
-        "x-scheme-handler/about" = zen;
-        "x-scheme-handler/unknown" = zen;
-        "text/html" = zen;
-        "application/xhtml+xml" = zen;
-      };
+      defaultApplications =
+        lib.genAttrs imageTypes (_: "com.interversehq.qView.desktop")
+        // lib.genAttrs videoTypes (_: "mpv.desktop")
+        // {
+          "inode/directory" = "org.kde.dolphin.desktop";
+          "x-scheme-handler/http" = zen;
+          "x-scheme-handler/https" = zen;
+          "x-scheme-handler/about" = zen;
+          "x-scheme-handler/unknown" = zen;
+          "text/html" = zen;
+          "application/xhtml+xml" = zen;
+        };
     };
 
   # Vesktop has no global shortcuts on Wayland: forward Discord's in-app toggles
