@@ -36,7 +36,7 @@ let
         +server.worldsize 3000 +server.seed 4242 +server.maxplayers 10 \
         +server.port 28015 +server.queryport 28017 +app.port -1 \
         +rcon.ip 127.0.0.1 +rcon.port 28016 +rcon.web 1 +rcon.password "$(<rcon.pass)" \
-        +server.secure 0 +server.eac 0 +server.encryption 0
+        +server.encryption 0
     '';
   };
 in
