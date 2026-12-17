@@ -49,6 +49,7 @@ in
       mpv
       spotify
       losslesscut
+      shotcut
       upscaler
       voicestudio
 
