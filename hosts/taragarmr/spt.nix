@@ -69,7 +69,7 @@ let
   autostart = pkgs.writeShellScript "homelab-autostart" ''
     export PATH=${lib.makeBinPath [ pkgs.homelab-ctl ]}
     off="''${XDG_STATE_HOME:-$HOME/.local/state}/homelab-ctl/off"
-    for id in spt hl1 hl2 mc; do
+    for id in spt hl1 hl2 mc rust; do
       [ -e "$off/$id" ] || homelab-ctl start "$id" || true
     done
   '';

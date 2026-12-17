@@ -91,6 +91,8 @@ in
         "/srv/couchdb"
         "${home}/spt-server"
         mcDir
+        "${home}/rust-server/server"
+        "${home}/rust-server/carbon"
         stage
       ]
       ++ lib.optionals claudeMem [ "/srv/claude-mem-hub" ];
@@ -103,6 +105,9 @@ in
         "${home}/spt-server/SPT_Runtime/*.dll"
         "${mcDir}/logs"
         "${mcDir}/crash-reports"
+        "${home}/rust-server/carbon/managed"
+        "${home}/rust-server/carbon/tools"
+        "${home}/rust-server/carbon/logs"
       ];
       # Only the prune takes an exclusive lock; bounds the CouchDB downtime if they overlap.
       retryLock = "10m";

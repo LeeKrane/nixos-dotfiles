@@ -26,6 +26,7 @@
     ./claude-mem.nix
     ./spt.nix
     ./mc-horror.nix
+    ./rust.nix
     ./services.nix
     ./teamclaude-warmup.nix
     ./teamclaude-quota-sync-hub.nix
