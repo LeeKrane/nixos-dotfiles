@@ -484,7 +484,7 @@ index 00000000..b41b9c6b
 +}
 diff --git a/dots/.config/quickshell/ii/modules/ii/bar/BarPopoutIcon.qml b/dots/.config/quickshell/ii/modules/ii/bar/BarPopoutIcon.qml
 new file mode 100644
-index 00000000..d10e1f3f
+index 00000000..eff0cdfc
 --- /dev/null
 +++ b/dots/.config/quickshell/ii/modules/ii/bar/BarPopoutIcon.qml
 @@ -0,0 +1,60 @@
@@ -499,7 +499,7 @@ index 00000000..d10e1f3f
 +    required property string popout
 +    property alias text: icon.text
 +    property bool wasOpen: false
-+    property real padX: 10
++    property real padX: 8
 +    property real padY: 5
 +    readonly property bool open: GlobalStates.barPopout === popout && GlobalStates.barPopoutScreen === QsWindow.window?.screen.name
 +    implicitWidth: icon.width + padX * 2

@@ -46,7 +46,7 @@ index 7eecabbb..4bf1adad 100644
                      property bool allowNsfw: false
                      property string defaultProvider: "yandere"
 diff --git a/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml b/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml
-index 94503f5b..ff8f0f99 100644
+index 1179ec6d..1d614e5a 100644
 --- a/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml
 +++ b/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml
 @@ -340,6 +340,36 @@ Item { // Bar content region
@@ -59,7 +59,7 @@ index 94503f5b..ff8f0f99 100644
 +                    Layout.rightMargin: reveal ? popoutIconsRow.realSpacing : 0
 +                    RippleButton {
 +                        id: homelabButton
-+                        implicitWidth: homelabIcon.implicitWidth + 10 * 2
++                        implicitWidth: homelabIcon.implicitWidth + 8 * 2
 +                        implicitHeight: homelabIcon.implicitHeight + 5 * 2
 +                        buttonRadius: Appearance.rounding.full
 +

@@ -11,7 +11,7 @@ Subject: [PATCH] bar: add caps lock indicator
  create mode 100644 dots/.config/quickshell/ii/services/CapsLock.qml
 
 diff --git a/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml b/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml
-index ff8f0f99..40fd9e7f 100644
+index 1d614e5a..416620f0 100644
 --- a/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml
 +++ b/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml
 @@ -292,6 +292,19 @@ Item { // Bar content region

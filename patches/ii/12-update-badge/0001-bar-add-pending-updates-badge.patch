@@ -13,7 +13,7 @@ Subject: [PATCH] bar: add pending updates badge
  create mode 100644 dots/.config/quickshell/ii/services/DotfilesUpdates.qml
 
 diff --git a/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml b/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml
-index 6ef835f9..94503f5b 100644
+index 6ef835f9..1179ec6d 100644
 --- a/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml
 +++ b/dots/.config/quickshell/ii/modules/ii/bar/BarContent.qml
 @@ -340,6 +340,72 @@ Item { // Bar content region
@@ -27,7 +27,7 @@ index 6ef835f9..94503f5b 100644
 +                    RippleButton {
 +                        id: updatesButton
 +                        readonly property bool open: GlobalStates.barPopout === "updates" && GlobalStates.barPopoutScreen === QsWindow.window?.screen.name
-+                        implicitWidth: updatesIcon.implicitWidth + 10 * 2
++                        implicitWidth: updatesIcon.implicitWidth + 8 * 2
 +                        implicitHeight: updatesIcon.implicitHeight + 5 * 2
 +                        buttonRadius: Appearance.rounding.full
 +                        toggled: open
