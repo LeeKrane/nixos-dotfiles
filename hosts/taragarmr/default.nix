@@ -27,6 +27,7 @@
     ./spt.nix
     ./mc-horror.nix
     ./rust.nix
+    ./ark.nix
     ./services.nix
     ./teamclaude-warmup.nix
     ./teamclaude-quota-sync-hub.nix

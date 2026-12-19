@@ -93,6 +93,7 @@ in
         mcDir
         "${home}/rust-server/server"
         "${home}/rust-server/carbon"
+        "${home}/ark-server/ShooterGame/Saved"
         stage
       ]
       ++ lib.optionals claudeMem [ "/srv/claude-mem-hub" ];
@@ -108,6 +109,7 @@ in
         "${home}/rust-server/carbon/managed"
         "${home}/rust-server/carbon/tools"
         "${home}/rust-server/carbon/logs"
+        "${home}/ark-server/ShooterGame/Saved/Logs"
       ];
       # Only the prune takes an exclusive lock; bounds the CouchDB downtime if they overlap.
       retryLock = "10m";
