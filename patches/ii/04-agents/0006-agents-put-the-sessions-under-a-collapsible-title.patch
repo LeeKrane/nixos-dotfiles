@@ -1,0 +1,104 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: krane <chris@krane.dev>
+Date: Sun, 20 Dec 2026 04:05:00 +0100
+Subject: [PATCH] agents: put the sessions under a collapsible title
+
+---
+ .../ii/modules/ii/sidebarLeft/Agents.qml      | 60 +++++++++++++------
+ 1 file changed, 43 insertions(+), 17 deletions(-)
+
+diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/Agents.qml b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/Agents.qml
+index 1ca5445..4bd41f5 100644
+--- a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/Agents.qml
++++ b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/Agents.qml
+@@ -13,6 +13,7 @@ Item {
+     property bool detached: false
+     property bool pinned: false
+     property bool accountsOpen: true
++    property bool sessionsOpen: true
+     readonly property bool placeholderShown: !ClaudeAgents.available || (ClaudeAgents.loaded && ClaudeAgents.sessions.length === 0)
+     readonly property int needYouCount: ClaudeAgents.sessions.filter(s => ClaudeAgents.statusOf(s) === "waiting").length
+ 
+@@ -21,20 +22,6 @@ Item {
+         anchors.margins: 8
+         spacing: 6
+ 
+-        StyledText {
+-            Layout.fillWidth: true
+-            visible: ClaudeAgents.available && ClaudeAgents.loaded
+-            color: Appearance.colors.colSubtext
+-            font.pixelSize: Appearance.font.pixelSize.small
+-            elide: Text.ElideRight
+-            text: {
+-                let t = Translation.tr("%1 sessions · %2 need you").arg(ClaudeAgents.sessions.length).arg(root.needYouCount);
+-                if (ClaudeAgents.headlessCount > 0)
+-                    t += " · " + Translation.tr("%1 headless hidden").arg(ClaudeAgents.headlessCount);
+-                return t;
+-            }
+-        }
+-
+         StyledText {
+             Layout.fillWidth: true
+             visible: ClaudeAgents.available && ClaudeAgents.error.length > 0
+@@ -129,11 +116,50 @@ Item {
+             }
+         }
+ 
++        RowLayout {
++            Layout.fillWidth: true
++            visible: ClaudeAgents.available && ClaudeAgents.loaded
++            spacing: 8
++
++            RippleButton {
++                implicitHeight: 28
++                horizontalPadding: 6
++                buttonRadius: Appearance.rounding.small
++                onClicked: root.sessionsOpen = !root.sessionsOpen
++                contentItem: RowLayout {
++                    spacing: 4
++                    MaterialSymbol {
++                        text: root.sessionsOpen ? "expand_more" : "chevron_right"
++                        iconSize: Appearance.font.pixelSize.larger
++                        color: Appearance.colors.colSubtext
++                    }
++                    StyledText {
++                        color: Appearance.colors.colOnLayer1
++                        text: Translation.tr("Sessions")
++                    }
++                }
++            }
++
++            StyledText {
++                Layout.fillWidth: true
++                horizontalAlignment: Text.AlignRight
++                color: Appearance.colors.colSubtext
++                font.pixelSize: Appearance.font.pixelSize.smaller
++                elide: Text.ElideRight
++                text: {
++                    let t = Translation.tr("%1 sessions · %2 need you").arg(ClaudeAgents.sessions.length).arg(root.needYouCount);
++                    if (ClaudeAgents.headlessCount > 0)
++                        t += " · " + Translation.tr("%1 headless hidden").arg(ClaudeAgents.headlessCount);
++                    return t;
++                }
++            }
++        }
++
+         StyledListView {
+             id: sessionList
+             Layout.fillWidth: true
+-            Layout.fillHeight: !root.placeholderShown
+-            visible: ClaudeAgents.available
++            Layout.fillHeight: !root.placeholderShown && root.sessionsOpen
++            visible: ClaudeAgents.available && root.sessionsOpen
+             spacing: 4
+             clip: true
+             popin: false
+@@ -156,7 +182,7 @@ Item {
+ 
+         Item {
+             Layout.fillWidth: true
+-            Layout.fillHeight: root.placeholderShown
++            Layout.fillHeight: root.placeholderShown || !root.sessionsOpen
+ 
+             PagePlaceholder {
+                 shown: root.placeholderShown

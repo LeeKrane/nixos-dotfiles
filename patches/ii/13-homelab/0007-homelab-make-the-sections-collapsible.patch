@@ -1,0 +1,120 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: krane <chris@krane.dev>
+Date: Sun, 20 Dec 2026 04:10:00 +0100
+Subject: [PATCH] homelab: make the sections collapsible
+
+---
+ .../ii/modules/ii/sidebarLeft/HomelabTab.qml  | 25 +++++++++--------
+ .../ii/sidebarLeft/homelab/SectionTitle.qml   | 27 ++++++++++++++-----
+ 2 files changed, 35 insertions(+), 17 deletions(-)
+
+diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/HomelabTab.qml b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/HomelabTab.qml
+index 5711a12..a5ac5ac 100644
+--- a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/HomelabTab.qml
++++ b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/HomelabTab.qml
+@@ -8,6 +8,8 @@ import QtQuick.Layouts
+ Item {
+     id: root
+     objectName: "homelabTab"
++    readonly property var vpnShown: Homelab.status ? Homelab.vpnIds.filter(id => Homelab.status[id]) : []
++    readonly property var serversShown: Homelab.status ? Homelab.serverIds.filter(id => Homelab.status[id]) : []
+ 
+     ColumnLayout {
+         anchors.fill: parent
+@@ -15,12 +17,13 @@ Item {
+         spacing: 6
+ 
+         SectionTitle {
+-            Layout.topMargin: 0
+-            text: Translation.tr("Hosts")
++            id: hostsTitle
++            title: Translation.tr("Hosts")
+         }
+ 
+         RowLayout {
+             Layout.fillWidth: true
++            visible: hostsTitle.open
+             spacing: 10
+ 
+             Repeater {
+@@ -46,7 +49,7 @@ Item {
+ 
+         StyledText {
+             Layout.fillWidth: true
+-            visible: Homelab.status !== null
++            visible: hostsTitle.open && Homelab.status !== null
+             elide: Text.ElideRight
+             font.pixelSize: Appearance.font.pixelSize.smaller
+             color: Appearance.colors.colSubtext
+@@ -63,13 +66,13 @@ Item {
+         }
+ 
+         SectionTitle {
+-            visible: vpnRows.count > 0
+-            text: Translation.tr("Player VPN")
++            id: vpnTitle
++            visible: root.vpnShown.length > 0
++            title: Translation.tr("Player VPN")
+         }
+ 
+         Repeater {
+-            id: vpnRows
+-            model: Homelab.status ? Homelab.vpnIds.filter(id => Homelab.status[id]) : []
++            model: vpnTitle.open ? root.vpnShown : []
+             delegate: ServerRow {
+                 required property string modelData
+                 Layout.fillWidth: true
+@@ -78,13 +81,13 @@ Item {
+         }
+ 
+         SectionTitle {
+-            visible: serverRows.count > 0
+-            text: Translation.tr("Game servers")
++            id: serversTitle
++            visible: root.serversShown.length > 0
++            title: Translation.tr("Game servers")
+         }
+ 
+         Repeater {
+-            id: serverRows
+-            model: Homelab.status ? Homelab.serverIds.filter(id => Homelab.status[id]) : []
++            model: serversTitle.open ? root.serversShown : []
+             delegate: ServerRow {
+                 required property string modelData
+                 Layout.fillWidth: true
+diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/homelab/SectionTitle.qml b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/homelab/SectionTitle.qml
+index 8a2208f..26a572f 100644
+--- a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/homelab/SectionTitle.qml
++++ b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/homelab/SectionTitle.qml
+@@ -3,10 +3,25 @@ import qs.modules.common.widgets
+ import QtQuick
+ import QtQuick.Layouts
+ 
+-StyledText {
+-    Layout.fillWidth: true
+-    Layout.topMargin: 6
+-    font.pixelSize: Appearance.font.pixelSize.small
+-    font.weight: Font.DemiBold
+-    color: Appearance.colors.colOnLayer1
++RippleButton {
++    id: root
++    property bool open: true
++    property string title
++
++    implicitHeight: 28
++    horizontalPadding: 6
++    buttonRadius: Appearance.rounding.small
++    onClicked: root.open = !root.open
++    contentItem: RowLayout {
++        spacing: 4
++        MaterialSymbol {
++            text: root.open ? "expand_more" : "chevron_right"
++            iconSize: Appearance.font.pixelSize.larger
++            color: Appearance.colors.colSubtext
++        }
++        StyledText {
++            color: Appearance.colors.colOnLayer1
++            text: root.title
++        }
++    }
+ }
