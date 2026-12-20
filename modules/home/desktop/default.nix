@@ -25,5 +25,6 @@
     ./server-upgrade-notify.nix
     ./steam.nix
     ./ani-cli.nix
+    ./agents.nix
   ];
 }
