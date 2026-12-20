@@ -20,6 +20,7 @@ const healthy = () => ({
     hl2: srv("hl2", "active", { players: null }),
     mc: srv("mc", "active"),
     rust: srv("rust", "active", { players: null }),
+    ark: srv("ark", "active", { players: null }),
     backups: { restic: { ...okBackup }, spt: { ...okBackup } },
 });
 const up = { taragarmr: true, taronychus: true, tarritator: true, tarronax: true };
@@ -80,6 +81,12 @@ test("pillState: failed unit is bad", () => {
 test("pillState: failed rust is bad", () => {
     const st = healthy();
     st.rust = srv("rust", "failed", { players: null });
+    assert.equal(L.pillState(st, up, NOW), "bad");
+});
+
+test("pillState: failed ark is bad", () => {
+    const st = healthy();
+    st.ark = srv("ark", "failed", { players: null });
     assert.equal(L.pillState(st, up, NOW), "bad");
 });
 

@@ -2,9 +2,9 @@
 set -euo pipefail
 
 state="${XDG_STATE_HOME:-$HOME/.local/state}/homelab-ctl"
-ids="spt hl1 hl2 mc rust"
+ids="spt hl1 hl2 mc rust ark"
 
-usage() { echo "usage: homelab-ctl status | start|enable|enable-start|restart|stop|stop-disable <spt|hl1|hl2|mc|rust> | console mc" >&2; exit 2; }
+usage() { echo "usage: homelab-ctl status | start|enable|enable-start|restart|stop|stop-disable <spt|hl1|hl2|mc|rust|ark> | console mc" >&2; exit 2; }
 
 unit_of() {
     case "$1" in
@@ -13,6 +13,7 @@ unit_of() {
         hl2) echo spt-headless-2 ;;
         mc) echo minecraft-server ;;
         rust) echo rust-server ;;
+        ark) echo ark-server ;;
     esac
 }
 
@@ -85,7 +86,7 @@ if [ "$verb" = status ]; then
 fi
 
 [ "$#" -eq 2 ] || usage
-case "$id" in spt | hl1 | hl2 | mc | rust) ;; *) usage ;; esac
+case "$id" in spt | hl1 | hl2 | mc | rust | ark) ;; *) usage ;; esac
 case "$verb" in start | enable | enable-start | restart | stop | stop-disable | console) ;; *) usage ;; esac
 
 if [ "$verb" = console ]; then

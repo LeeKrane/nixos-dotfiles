@@ -48,8 +48,8 @@ reset() { rm -rf "$WORK/state"/* "$LOG" "$LOG.order" "${FIX:?}"/*; }
 calls() { command cat "$LOG" 2>/dev/null || true; }
 js() { bash "$SCRIPT" status | jq -e "$1" >/dev/null; }
 
-declare -A UNIT=([spt]=spt-server [hl1]=spt-headless [hl2]=spt-headless-2 [mc]=minecraft-server [rust]=rust-server)
-for id in spt hl1 hl2 mc rust; do
+declare -A UNIT=([spt]=spt-server [hl1]=spt-headless [hl2]=spt-headless-2 [mc]=minecraft-server [rust]=rust-server [ark]=ark-server)
+for id in spt hl1 hl2 mc rust ark; do
     for verb in start restart stop; do
         reset
         bash "$SCRIPT" "$verb" "$id"
@@ -105,7 +105,7 @@ check 'simultaneous calls do not interleave' [ "$(awk '{print $1}' "$LOG.order" 
 
 reset
 printf 'ActiveState=active\nSubState=running\nMemoryCurrent=123456\nActiveEnterTimestamp=@5\nInactiveExitTimestamp=@1700000000\n' >"$FIX/show-spt-server.service"
-check 'status keys' js '(keys|sort) == ["backups","hl1","hl2","mc","rust","spt"] and (.spt|keys|sort) == ["active","autostart","memory","players","since","sub","unit"]'
+check 'status keys' js '(keys|sort) == ["ark","backups","hl1","hl2","mc","rust","spt"] and (.spt|keys|sort) == ["active","autostart","memory","players","since","sub","unit"]'
 check 'status unit/active/sub' js '.spt.unit == "spt-server" and .spt.active == "active" and .spt.sub == "running"'
 check 'status since number' js '.spt.since == 1700000000'
 check 'status memory number' js '.spt.memory == 123456'
@@ -127,6 +127,7 @@ check 'two remote ips count 2' js '.spt.players == 2'
 check 'mc counts its port' js '.mc.players == 1'
 check 'headless has no players' js '.hl1.players == null and .hl2.players == null'
 check 'rust has no players' js '.rust.players == null'
+check 'ark has no players' js '.ark.players == null'
 
 printf '1700000100.1 h systemd[1]: Finished restic.\n1700000200.2 h systemd[1]: restic.service: Failed with result.\n' >"$FIX/journal-restic"
 printf '1700000300.5 h systemd[1]: Finished SPT backup.\n' >"$FIX/journal-spt"
