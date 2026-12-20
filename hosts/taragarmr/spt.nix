@@ -10,7 +10,7 @@
 # Proton comes from nixpkgs proton-ge-bin through PROTONPATH instead of umu's own download.
 #
 # Ports: the server listens on TCP 6969, 7828, 7829 and 38473; the headless clients are Fika
-# raid hosts on UDP 25565 and 25566. Players arrive through wg1 (manual start, see the wireguard
+# raid hosts on UDP 25565 and 25566. Players arrive through wg1 (started by homelab-ctl, see the wireguard
 # module) or wg0, which is trusted, so the ports are opened on wg1 only. The headless clients
 # reach the server over loopback.
 {
@@ -67,9 +67,9 @@ let
   '';
 
   autostart = pkgs.writeShellScript "homelab-autostart" ''
-    export PATH=${lib.makeBinPath [ pkgs.homelab-ctl ]}
+    export PATH=${lib.makeBinPath [ pkgs.homelab-ctl ]}:/run/wrappers/bin
     off="''${XDG_STATE_HOME:-$HOME/.local/state}/homelab-ctl/off"
-    for id in spt hl1 hl2 mc rust ark; do
+    for id in wg1 spt hl1 hl2 mc rust ark; do
       [ -e "$off/$id" ] || homelab-ctl start "$id" || true
     done
   '';
@@ -103,6 +103,23 @@ let
 in
 {
   users.users.${user}.linger = true;
+
+  security.sudo.extraRules = [
+    {
+      users = [ user ];
+      commands =
+        map
+          (verb: {
+            command = "/run/current-system/sw/bin/systemctl --no-block ${verb} wg-quick-wg1.service";
+            options = [ "NOPASSWD" ];
+          })
+          [
+            "start"
+            "stop"
+            "restart"
+          ];
+    }
+  ];
 
   networking.hosts."127.0.0.1" = [ "spt-tarkov.krane.dev" ];
 

@@ -24,6 +24,10 @@ printf 'systemctl %s | off=%s\n' "$*" "$(ls "$XDG_STATE_HOME/homelab-ctl/off" 2>
 [ -z "${SLOW:-}" ] || { echo "begin $*" >>"$LOG.order"; sleep 0.3; echo "end $*" >>"$LOG.order"; }
 [ -z "${SC_FAIL:-}" ] || exit 1
 EOF
+command cat >"$WORK/bin/sudo" <<'EOF'
+#!/usr/bin/env bash
+printf 'sudo %s | off=%s\n' "$*" "$(ls "$XDG_STATE_HOME/homelab-ctl/off" 2>/dev/null | tr '\n' ,)" >>"$LOG"
+EOF
 command cat >"$WORK/bin/ss" <<'EOF'
 #!/usr/bin/env bash
 command cat "$FIX/ss" 2>/dev/null || true
@@ -67,6 +71,18 @@ for id in spt hl1 hl2 mc rust ark; do
     check "enable $id calls no systemctl" [ "$(calls | wc -l)" = 1 ]
 done
 
+SC=/run/current-system/sw/bin/systemctl
+for verb in start restart stop; do
+    reset
+    bash "$SCRIPT" "$verb" wg1
+    check "$verb wg1" [ "$(calls)" = "sudo -n $SC --no-block $verb wg-quick-wg1.service | off=" ]
+done
+reset
+bash "$SCRIPT" stop-disable wg1
+check 'stop-disable wg1' [ "$(calls)" = "sudo -n $SC --no-block stop wg-quick-wg1.service | off=wg1," ]
+bash "$SCRIPT" enable-start wg1
+check 'enable-start wg1 removes marker' [ ! -e "$OFF/wg1" ]
+
 reset
 mkdir -p "$OFF"
 touch "$OFF/mc"
@@ -105,7 +121,7 @@ check 'simultaneous calls do not interleave' [ "$(awk '{print $1}' "$LOG.order" 
 
 reset
 printf 'ActiveState=active\nSubState=running\nMemoryCurrent=123456\nActiveEnterTimestamp=@5\nInactiveExitTimestamp=@1700000000\n' >"$FIX/show-spt-server.service"
-check 'status keys' js '(keys|sort) == ["ark","backups","hl1","hl2","mc","rust","spt"] and (.spt|keys|sort) == ["active","autostart","memory","players","since","sub","unit"]'
+check 'status keys' js '(keys|sort) == ["ark","backups","hl1","hl2","mc","rust","spt","wg1"] and (.spt|keys|sort) == ["active","autostart","memory","players","since","sub","unit"]'
 check 'status unit/active/sub' js '.spt.unit == "spt-server" and .spt.active == "active" and .spt.sub == "running"'
 check 'status since number' js '.spt.since == 1700000000'
 check 'status memory number' js '.spt.memory == 123456'
@@ -128,6 +144,8 @@ check 'mc counts its port' js '.mc.players == 1'
 check 'headless has no players' js '.hl1.players == null and .hl2.players == null'
 check 'rust has no players' js '.rust.players == null'
 check 'ark has no players' js '.ark.players == null'
+printf 'ActiveState=active\nSubState=exited\nMemoryCurrent=[not set]\nInactiveExitTimestamp=@1700000000\n' >"$FIX/show-wg-quick-wg1.service"
+check 'wg1 status from its unit' js '.wg1.unit == "wg-quick-wg1" and .wg1.active == "active" and .wg1.players == null and .wg1.memory == null'
 
 printf '1700000100.1 h systemd[1]: Finished restic.\n1700000200.2 h systemd[1]: restic.service: Failed with result.\n' >"$FIX/journal-restic"
 printf '1700000300.5 h systemd[1]: Finished SPT backup.\n' >"$FIX/journal-spt"

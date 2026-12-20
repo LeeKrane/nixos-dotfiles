@@ -2,9 +2,9 @@
 set -euo pipefail
 
 state="${XDG_STATE_HOME:-$HOME/.local/state}/homelab-ctl"
-ids="spt hl1 hl2 mc rust ark"
+ids="spt hl1 hl2 mc rust ark wg1"
 
-usage() { echo "usage: homelab-ctl status | start|enable|enable-start|restart|stop|stop-disable <spt|hl1|hl2|mc|rust|ark> | console mc" >&2; exit 2; }
+usage() { echo "usage: homelab-ctl status | start|enable|enable-start|restart|stop|stop-disable <spt|hl1|hl2|mc|rust|ark|wg1> | console mc" >&2; exit 2; }
 
 unit_of() {
     case "$1" in
@@ -14,6 +14,7 @@ unit_of() {
         mc) echo minecraft-server ;;
         rust) echo rust-server ;;
         ark) echo ark-server ;;
+        wg1) echo wg-quick-wg1 ;;
     esac
 }
 
@@ -45,8 +46,9 @@ backup() {
 }
 
 server_json() {
-    local id=$1 unit active="" sub="" mem="" since="" auto=true pl=null k v
+    local id=$1 unit active="" sub="" mem="" since="" auto=true pl=null k v scope=--user
     unit=$(unit_of "$id")
+    [ "$id" = wg1 ] && scope=--system
     while IFS='=' read -r k v; do
         case "$k" in
             ActiveState) active=$v ;;
@@ -54,7 +56,7 @@ server_json() {
             MemoryCurrent) mem=$v ;;
             InactiveExitTimestamp) since=${v#@} ;;
         esac
-    done < <(systemctl --user show --timestamp=unix -p ActiveState -p SubState -p MemoryCurrent -p InactiveExitTimestamp "$unit.service")
+    done < <(systemctl "$scope" show --timestamp=unix -p ActiveState -p SubState -p MemoryCurrent -p InactiveExitTimestamp "$unit.service")
     [ -e "$state/off/$id" ] && auto=false
     [ -n "$(ports_of "$id")" ] && pl=$(players "$(ports_of "$id")")
     jq -nc --arg unit "$unit" --arg active "$active" --arg sub "$sub" --arg mem "$mem" --arg since "$since" \
@@ -86,7 +88,7 @@ if [ "$verb" = status ]; then
 fi
 
 [ "$#" -eq 2 ] || usage
-case "$id" in spt | hl1 | hl2 | mc | rust | ark) ;; *) usage ;; esac
+case "$id" in spt | hl1 | hl2 | mc | rust | ark | wg1) ;; *) usage ;; esac
 case "$verb" in start | enable | enable-start | restart | stop | stop-disable | console) ;; *) usage ;; esac
 
 if [ "$verb" = console ]; then
@@ -105,7 +107,13 @@ mkdir -p "$state/off"
 exec 9<"$state"
 flock 9
 
-ctl() { systemctl --user --no-block "$1" "$unit.service"; }
+ctl() {
+    if [ "$id" = wg1 ]; then
+        sudo -n /run/current-system/sw/bin/systemctl --no-block "$1" "$unit.service"
+    else
+        systemctl --user --no-block "$1" "$unit.service"
+    fi
+}
 
 case "$verb" in
     start | restart | stop) ctl "$verb" ;;

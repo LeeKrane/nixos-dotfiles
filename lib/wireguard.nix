@@ -58,7 +58,7 @@
     desktopSshClients.tariognatha = [ "taryonyx" ];
   };
 
-  # wg1: hub-only network for the Fika/SPT players. Brought up by hand on the hub.
+  # wg1: hub-only network for the Fika/SPT players. Started on the hub by homelab-ctl (id wg1), not by systemd.
   wg1 = {
     network = "192.168.83.0/24";
     prefixLength = 24;
