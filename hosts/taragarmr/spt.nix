@@ -1,8 +1,6 @@
 # SPT 4.1.6 + Fika: the server and two headless raid hosts as lingering home-manager user
 # services, plus the daily profile backup timer. The three units are independent and manual: none
-# has WantedBy and none requires another. homelab-autostart starts those without an off-marker
-# (homelab-ctl, ~/.local/state/homelab-ctl/off/<id>) at login; the homelab panel and homelab-ctl
-# start, stop and mark them. A headless unit started while the server is down gives up after
+# has WantedBy and none requires another; homelab.nix starts them. A headless unit started while the server is down gives up after
 # five 255 s cycles (StartLimit) and shows as failed.
 #
 # The data is not managed by Nix: ~/spt-server, ~/spt-headless and ~/spt-headless-2. The second
@@ -66,14 +64,6 @@ let
     exit 1
   '';
 
-  autostart = pkgs.writeShellScript "homelab-autostart" ''
-    export PATH=${lib.makeBinPath [ pkgs.homelab-ctl ]}:/run/wrappers/bin
-    off="''${XDG_STATE_HOME:-$HOME/.local/state}/homelab-ctl/off"
-    for id in wg1 spt hl1 hl2 mc rust ark; do
-      [ -e "$off/$id" ] || homelab-ctl start "$id" || true
-    done
-  '';
-
   headless = description: memHigh: memMax: extraEnv: {
     Unit = {
       Description = description;
@@ -102,25 +92,6 @@ let
   };
 in
 {
-  users.users.${user}.linger = true;
-
-  security.sudo.extraRules = [
-    {
-      users = [ user ];
-      commands =
-        map
-          (verb: {
-            command = "/run/current-system/sw/bin/systemctl --no-block ${verb} wg-quick-wg1.service";
-            options = [ "NOPASSWD" ];
-          })
-          [
-            "start"
-            "stop"
-            "restart"
-          ];
-    }
-  ];
-
   networking.hosts."127.0.0.1" = [ "spt-tarkov.krane.dev" ];
 
   networking.firewall.interfaces.wg1 = {
@@ -142,23 +113,7 @@ in
       };
     };
 
-    home.packages = [ pkgs.homelab-ctl ];
-
     systemd.user.services = {
-      homelab-autostart = {
-        Unit = {
-          Description = "Start the homelab game servers that are not disabled";
-          # A switch must not start servers that were stopped without being disabled.
-          X-RestartIfChanged = false;
-        };
-        Service = {
-          Type = "oneshot";
-          RemainAfterExit = true;
-          ExecStart = autostart;
-        };
-        Install.WantedBy = [ "default.target" ];
-      };
-
       spt-server = {
         # No network ordering: network-online.target is not part of the user manager.
         Unit.Description = "SPT 4.1.6 server (Fika backend, TCP 6969)";

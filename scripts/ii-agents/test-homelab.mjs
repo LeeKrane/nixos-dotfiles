@@ -85,6 +85,12 @@ test("pillState: failed rust is bad", () => {
     assert.equal(L.pillState(st, up, NOW), "bad");
 });
 
+test("pillState: an id the hub does not report is skipped", () => {
+    const st = healthy();
+    delete st.ark;
+    assert.equal(L.pillState(st, up, NOW), "ok");
+});
+
 test("pillState: failed wg1 is bad", () => {
     const st = healthy();
     st.wg1 = srv("wg1", "failed", { players: null });

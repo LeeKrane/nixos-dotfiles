@@ -4,7 +4,7 @@ set -euo pipefail
 state="${XDG_STATE_HOME:-$HOME/.local/state}/homelab-ctl"
 ids="spt hl1 hl2 mc rust ark wg1"
 
-usage() { echo "usage: homelab-ctl status | start|enable|enable-start|restart|stop|stop-disable <spt|hl1|hl2|mc|rust|ark|wg1> | console mc" >&2; exit 2; }
+usage() { echo "usage: homelab-ctl status | autostart | start|enable|enable-start|restart|stop|stop-disable <spt|hl1|hl2|mc|rust|ark|wg1> | console mc" >&2; exit 2; }
 
 unit_of() {
     case "$1" in
@@ -84,6 +84,14 @@ id=${2:-}
 if [ "$verb" = status ]; then
     [ "$#" -eq 1 ] || usage
     status
+    exit 0
+fi
+
+if [ "$verb" = autostart ]; then
+    [ "$#" -eq 1 ] || usage
+    for id in $ids; do
+        [ -e "$state/off/$id" ] || bash "$0" start "$id" || true
+    done
     exit 0
 fi
 

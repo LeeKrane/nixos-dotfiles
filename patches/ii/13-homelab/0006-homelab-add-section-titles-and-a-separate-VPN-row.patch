@@ -1,0 +1,159 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: krane <chris@krane.dev>
+Date: Sun, 20 Dec 2026 03:40:00 +0100
+Subject: [PATCH] homelab: add section titles and a separate VPN row
+
+---
+ .../ii/modules/ii/sidebarLeft/HomelabTab.qml  | 28 ++++++++++++++++++-
+ .../ii/sidebarLeft/homelab/SectionTitle.qml   | 12 ++++++++
+ .../ii/sidebarLeft/homelab/ServerRow.qml      |  7 +++++
+ .../quickshell/ii/services/Homelab.qml        | 10 ++++---
+ .../.config/quickshell/ii/services/homelab.js |  2 +-
+ 5 files changed, 53 insertions(+), 6 deletions(-)
+ create mode 100644 dots/.config/quickshell/ii/modules/ii/sidebarLeft/homelab/SectionTitle.qml
+
+diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/HomelabTab.qml b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/HomelabTab.qml
+index 880be87..5711a12 100644
+--- a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/HomelabTab.qml
++++ b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/HomelabTab.qml
+@@ -14,6 +14,11 @@ Item {
+         anchors.margins: 8
+         spacing: 6
+ 
++        SectionTitle {
++            Layout.topMargin: 0
++            text: Translation.tr("Hosts")
++        }
++
+         RowLayout {
+             Layout.fillWidth: true
+             spacing: 10
+@@ -57,8 +62,29 @@ Item {
+             text: Homelab.error
+         }
+ 
++        SectionTitle {
++            visible: vpnRows.count > 0
++            text: Translation.tr("Player VPN")
++        }
++
++        Repeater {
++            id: vpnRows
++            model: Homelab.status ? Homelab.vpnIds.filter(id => Homelab.status[id]) : []
++            delegate: ServerRow {
++                required property string modelData
++                Layout.fillWidth: true
++                serverId: modelData
++            }
++        }
++
++        SectionTitle {
++            visible: serverRows.count > 0
++            text: Translation.tr("Game servers")
++        }
++
+         Repeater {
+-            model: Homelab.status ? Homelab.serverIds : []
++            id: serverRows
++            model: Homelab.status ? Homelab.serverIds.filter(id => Homelab.status[id]) : []
+             delegate: ServerRow {
+                 required property string modelData
+                 Layout.fillWidth: true
+diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/homelab/SectionTitle.qml b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/homelab/SectionTitle.qml
+new file mode 100644
+index 0000000..8a2208f
+--- /dev/null
++++ b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/homelab/SectionTitle.qml
+@@ -0,0 +1,12 @@
++import qs.modules.common
++import qs.modules.common.widgets
++import QtQuick
++import QtQuick.Layouts
++
++StyledText {
++    Layout.fillWidth: true
++    Layout.topMargin: 6
++    font.pixelSize: Appearance.font.pixelSize.small
++    font.weight: Font.DemiBold
++    color: Appearance.colors.colOnLayer1
++}
+diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/homelab/ServerRow.qml b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/homelab/ServerRow.qml
+index c598790..dfc9298 100644
+--- a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/homelab/ServerRow.qml
++++ b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/homelab/ServerRow.qml
+@@ -36,6 +36,7 @@ Rectangle {
+         default: return "unknown";
+         }
+     }
++    readonly property bool isVpn: Homelab.vpnIds.includes(root.serverId)
+     readonly property bool isChild: root.serverId === "hl1" || root.serverId === "hl2"
+     readonly property real branchY: column.y + headerRow.height / 2
+     property string pendingVerb: ""
+@@ -98,6 +99,12 @@ Rectangle {
+                 radius: 5
+                 color: Homelab.stateColors[root.dotState]
+             }
++            MaterialSymbol {
++                visible: root.isVpn
++                text: "vpn_lock"
++                iconSize: Appearance.font.pixelSize.larger
++                color: Appearance.colors.colOnLayer2
++            }
+             StyledText {
+                 Layout.fillWidth: true
+                 elide: Text.ElideRight
+diff --git a/dots/.config/quickshell/ii/services/Homelab.qml b/dots/.config/quickshell/ii/services/Homelab.qml
+index 44e141f..325b6b4 100644
+--- a/dots/.config/quickshell/ii/services/Homelab.qml
++++ b/dots/.config/quickshell/ii/services/Homelab.qml
+@@ -11,7 +11,9 @@ Singleton {
+     id: root
+ 
+     readonly property var hosts: ({ taragarmr: "192.168.82.1", taronychus: "192.168.82.2", tarritator: "192.168.82.3", tarronax: "192.168.82.4" })
+-    readonly property var serverIds: ["spt", "hl1", "hl2", "mc", "rust", "ark", "wg1"]
++    readonly property var serverIds: ["spt", "hl1", "hl2", "mc", "rust", "ark"]
++    readonly property var vpnIds: ["wg1"]
++    readonly property var allIds: root.vpnIds.concat(root.serverIds)
+     readonly property var verbs: ["start", "enable", "enable-start", "restart", "stop", "stop-disable"]
+     readonly property bool enabled: Config.options.sidebar.homelab.enable
+     readonly property var stateColors: ({ ok: "#7bc47f", warn: "#e0a030", bad: "#e5534b", unknown: "#8a8f98" })
+@@ -31,7 +33,7 @@ Singleton {
+     readonly property string summary: {
+         if (!root.status) return root.error;
+         const names = { spt: "SPT", hl1: "Headless 1", hl2: "Headless 2", mc: "Minecraft", rust: "Rust", ark: "ARK", wg1: "Player VPN" };
+-        const lines = root.serverIds.map(id => names[id] + ": " + root.status[id].active + (root.status[id].players > 0 ? " (" + root.status[id].players + ")" : ""));
++        const lines = root.allIds.filter(id => root.status[id]).map(id => names[id] + ": " + root.status[id].active + (root.status[id].players > 0 ? " (" + root.status[id].players + ")" : ""));
+         lines.push(Translation.tr("Backups: restic %1 · spt %2").arg(root.backupText(root.status.backups.restic)).arg(root.backupText(root.status.backups.spt)));
+         return lines.join("\n");
+     }
+@@ -63,7 +65,7 @@ Singleton {
+     }
+ 
+     function run(verb, id) {
+-        if (root.actionPending || !root.verbs.includes(verb) || !root.serverIds.includes(id)) return;
++        if (root.actionPending || !root.verbs.includes(verb) || !root.allIds.includes(id)) return;
+         root.actionPending = true;
+         root.actionDoneAt = 0;
+         root.error = "";
+@@ -90,7 +92,7 @@ Singleton {
+             try { parsed = JSON.parse(stdout); } catch (e) { parsed = null; }
+         }
+         if (parsed) {
+-            for (const id of root.serverIds) parsed[id].id = id;
++            for (const id of root.allIds) if (parsed[id]) parsed[id].id = id;
+             root.status = parsed;
+             root.error = "";
+         } else {
+diff --git a/dots/.config/quickshell/ii/services/homelab.js b/dots/.config/quickshell/ii/services/homelab.js
+index 5ee7a7d..8aa9414 100644
+--- a/dots/.config/quickshell/ii/services/homelab.js
++++ b/dots/.config/quickshell/ii/services/homelab.js
+@@ -22,7 +22,7 @@ function backupWarn(backup, now) {
+ function pillState(status, pings, now) {
+     if (!status || pings[HUB] === false)
+         return "unknown";
+-    const servers = ["spt", "hl1", "hl2", "mc", "rust", "ark", "wg1"].map(id => status[id]);
++    const servers = ["spt", "hl1", "hl2", "mc", "rust", "ark", "wg1"].map(id => status[id]).filter(Boolean);
+     if (servers.some(s => s.active === "failed"))
+         return "bad";
+     if (Object.keys(pings).some(host => host !== HUB && pings[host] === false))

@@ -26,6 +26,7 @@
     ./claude-mem.nix
     ./spt.nix
     ./mc-horror.nix
+    ./homelab.nix
     ./rust.nix
     ./ark.nix
     ./services.nix

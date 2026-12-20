@@ -85,6 +85,16 @@ check 'enable-start wg1 removes marker' [ ! -e "$OFF/wg1" ]
 
 reset
 mkdir -p "$OFF"
+touch "$OFF/hl1" "$OFF/hl2" "$OFF/mc" "$OFF/rust" "$OFF/ark"
+bash "$SCRIPT" autostart
+check 'autostart starts only what is not marked off' [ "$(calls | sed 's/ | off=.*//' | tr '\n' ';')" = "systemctl --user --no-block start spt-server.service;sudo -n $SC --no-block start wg-quick-wg1.service;" ]
+reset
+rc=0
+SC_FAIL=1 bash "$SCRIPT" autostart || rc=$?
+check 'autostart survives failing starts' [ "$rc" = 0 ]
+
+reset
+mkdir -p "$OFF"
 touch "$OFF/mc"
 bash "$SCRIPT" enable-start mc
 check 'enable-start removes marker before start' [ "$(calls)" = "systemctl --user --no-block start minecraft-server.service | off=" ]
