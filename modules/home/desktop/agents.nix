@@ -5,6 +5,30 @@ let
   '';
 in
 {
+  systemd.user.services.claude-mem-vector-libs = {
+    Unit.Description = "Link the C++ runtime for Claude-mem embeddings";
+    Service = {
+      Type = "oneshot";
+      ExecStart = pkgs.writeShellScript "claude-mem-vector-libs" ''
+        set -eu
+        modules="$HOME/.claude-mem/runtime/vector-v1/node_modules"
+        for dir in "$modules"/onnxruntime-node/bin/*/linux/x64 "$modules/@img/sharp-libvips-linux-x64/lib"; do
+          target="$dir/libstdc++.so.6"
+          if [[ -d "$dir" && ! -e "$target" && ! -L "$target" ]]; then
+            ${pkgs.coreutils}/bin/ln -s /run/current-system/sw/share/nix-ld/lib/libstdc++.so.6 "$target"
+          fi
+        done
+      '';
+    };
+    Install.WantedBy = [ "default.target" ];
+  };
+
+  systemd.user.paths.claude-mem-vector-libs = {
+    Unit.Description = "Watch for Claude-mem embedding runtime installs";
+    Path.PathChanged = "%h/.claude-mem/runtime";
+    Install.WantedBy = [ "default.target" ];
+  };
+
   home.packages = [
     codex
     (
