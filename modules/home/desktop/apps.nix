@@ -8,14 +8,6 @@
   pkgs,
   ...
 }:
-let
-  awakened-poe-trade = pkgs.awakened-poe-trade.override {
-    # Electron 44+ makes clipboard calls async, which breaks APT's price check; 43 is the
-    # newest that keeps them synchronous. APT's overlay is X11-only, hence XWayland.
-    electron = pkgs.electron_43-bin;
-    commandLineArgs = [ "--ozone-platform=x11" ];
-  };
-in
 {
   home.packages =
     with pkgs;
@@ -75,7 +67,6 @@ in
       keymapp
 
       # Path of Exile
-      awakened-poe-trade
       # Runtime for Path of Building Community; fetches PoB's Lua sources itself on first start.
       rusty-path-of-building
     ]
