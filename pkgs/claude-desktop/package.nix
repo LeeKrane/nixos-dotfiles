@@ -180,7 +180,12 @@ stdenv.mkDerivation (finalAttrs: {
 
     replaceInApp 'this.localBinaryPath=null,' 'this.localBinaryPath="${lib.getExe claude-code}",'
 
-    replaceInApp 'e.Wan("4273280045")' '!0'
+    gate=$(grep -rhoE --include='*.js' '[[:alnum:]_$]+\.[[:alnum:]_$]+\("4273280045"\)' app | sort -u)
+    if [[ $(grep -c . <<<"$gate") -ne 1 ]]; then
+      echo "error: expected one gate 4273280045 call in app.asar, got: $gate" >&2
+      exit 1
+    fi
+    replaceInApp "$gate" '!0'
 
     replaceInApp \
       '[UV Discovery] Searching for system UV installation...");' \
