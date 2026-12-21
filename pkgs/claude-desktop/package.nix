@@ -180,7 +180,7 @@ stdenv.mkDerivation (finalAttrs: {
 
     replaceInApp 'this.localBinaryPath=null,' 'this.localBinaryPath="${lib.getExe claude-code}",'
 
-    replaceInApp 'e.Q5t("4273280045")' '!0'
+    replaceInApp 'e.Wan("4273280045")' '!0'
 
     replaceInApp \
       '[UV Discovery] Searching for system UV installation...");' \
