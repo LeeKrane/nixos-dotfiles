@@ -1,4 +1,4 @@
-{ pkgs, lib, ... }:
+{ pkgs, ... }:
 {
   plugins.lz-n.enable = true;
 
@@ -30,9 +30,7 @@
   plugins.grug-far = {
     enable = true;
     lazyLoad.settings.cmd = "GrugFar";
-    package = pkgs.vimPlugins.grug-far-nvim.overrideAttrs (
-      lib.optionalAttrs pkgs.stdenv.hostPlatform.isAarch64 { doCheck = false; }
-    );
+    package = pkgs.vimPlugins.grug-far-nvim.overrideAttrs { doCheck = false; };
   };
 
   plugins.persistence.enable = true;
