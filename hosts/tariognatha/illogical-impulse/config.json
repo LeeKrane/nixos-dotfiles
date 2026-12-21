@@ -119,8 +119,8 @@
         "showOnlyWhenLocked": false,
         "style": "cookie",
         "styleLocked": "cookie",
-        "x": 811.421875,
-        "y": 265.76953125
+        "x": 235,
+        "y": 965
       },
       "weather": {
         "enable": false,
@@ -444,6 +444,9 @@
       "enable": false,
       "valueScroll": true,
       "visualize": false
+    },
+    "homelab": {
+      "enable": true
     },
     "keepRightSidebarLoaded": true,
     "quickSliders": {
