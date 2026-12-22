@@ -86,6 +86,10 @@
         ip = "192.168.83.5";
         publicKey = "lQHnOedJio/kSNG/lmgamUZtKYy74e9dHlCIT0PceVI=";
       };
+      peer5 = {
+        ip = "192.168.83.6";
+        publicKey = "6OgR9Y7P+9XYthg/a5U4fvDYTjQpmiuUwJPxcoag+wM=";
+      };
     };
   };
 }

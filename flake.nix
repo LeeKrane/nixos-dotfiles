@@ -458,10 +458,10 @@
               {
                 ok =
                   hub.networking.wg-quick.interfaces.wg1.autostart == false
-                  && lib.length hub.networking.wg-quick.interfaces.wg1.peers == 4
+                  && lib.length hub.networking.wg-quick.interfaces.wg1.peers == 5
                   && !(hub.systemd.services.wg-quick-wg1.wantedBy or [ ] != [ ])
                   && builtins.elem 51821 hub.networking.firewall.allowedUDPPorts;
-                what = "the hub's wg1 is not a 4-peer interface that stays down at boot with UDP 51821 open";
+                what = "the hub's wg1 is not a 5-peer interface that stays down at boot with UDP 51821 open";
               }
               {
                 ok =
