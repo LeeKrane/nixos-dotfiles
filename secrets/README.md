@@ -25,6 +25,7 @@ Keys read by modules:
 | `ntfy/publish-token` | same module; the four server files | `root:0400` |
 | `ntfy/server-env` | `hosts/taragarmr/ntfy.nix`; taragarmr only | `root:0400` |
 | `ntfy/read-token` | `modules/nixos/desktop/server-upgrade-notify.nix`; the three desktop files | `krane:0400` |
+| `ntfy/studio-token` | no module: `umbral-descent-studio/bin/notify` decrypts it with the admin key; `tariognatha.yaml` only | not deployed |
 | `couchdb/env` | `hosts/taragarmr/couchdb.nix`; taragarmr only | `root:0400` |
 | `teamclaude-sync/token` | `modules/nixos/common/teamclaude-quota-sync.nix`, `hosts/taragarmr/teamclaude-quota-sync-hub.nix`; taragarmr and the three desktops | `krane:0400` |
 | `claude-mem-hub/env` | `hosts/taragarmr/claude-mem.nix`; taragarmr only | `root:0400` |
@@ -93,31 +94,36 @@ for h in taragarmr taronychus tarritator tarronax; do
 done
 ```
 
-The three `ntfy/*` values are created together. On tariognatha or tarmantria, open `nix shell nixpkgs#ntfy-sh nixpkgs#jq nixpkgs#sops --command bash` and run the block below. `ntfy user hash` prompts for a password and prints a bcrypt hash. For `upgrade-publisher` type a random string and forget it (only its token is used). For `krane` type a password you keep in the password manager: the phone's ntfy app logs in with it.
+The `ntfy/*` values are created together. On tariognatha or tarmantria, open `nix shell nixpkgs#ntfy-sh nixpkgs#jq nixpkgs#sops --command bash` and run the block below. `ntfy user hash` prompts for a password and prints a bcrypt hash. For `upgrade-publisher` and `studio-publisher` type a random string and forget it (only their tokens are used). For `krane` type a password you keep in the password manager: the phone's ntfy app logs in with it.
 
 ```sh
 PUB=$(ntfy token generate)
 READ=$(ntfy token generate)
+STUDIO=$(ntfy token generate)
 echo "upgrade-publisher password (random, forget it):"; PUB_HASH=$(ntfy user hash)
+echo "studio-publisher password (random, forget it):"; STUDIO_HASH=$(ntfy user hash)
 echo "krane password (keep it, the phone uses it):"; KRANE_HASH=$(ntfy user hash)
-ENVFILE=$(printf "NTFY_AUTH_USERS='upgrade-publisher:%s:user,krane:%s:user'\nNTFY_AUTH_ACCESS='upgrade-publisher:server-upgrades:write-only,krane:server-upgrades:read-only'\nNTFY_AUTH_TOKENS='upgrade-publisher:%s:publisher,krane:%s:reader'\n" "$PUB_HASH" "$KRANE_HASH" "$PUB" "$READ")
+ENVFILE=$(printf "NTFY_AUTH_USERS='upgrade-publisher:%s:user,krane:%s:user,studio-publisher:%s:user'\nNTFY_AUTH_ACCESS='upgrade-publisher:server-upgrades:write-only,krane:server-upgrades:read-only,studio-publisher:umbral-descent:write-only,krane:umbral-descent:read-only'\nNTFY_AUTH_TOKENS='upgrade-publisher:%s:publisher,krane:%s:reader,studio-publisher:%s:studio'\n" "$PUB_HASH" "$KRANE_HASH" "$STUDIO_HASH" "$PUB" "$READ" "$STUDIO")
 
 sops set secrets/taragarmr.yaml '["ntfy"]["server-env"]' "$(jq -Rs . <<<"$ENVFILE")"
 for h in taragarmr taronychus tarritator tarronax; do
   sops set secrets/$h.yaml '["ntfy"]["publish-token"]' "\"$PUB\""
 done
 echo "$READ"
+echo "$STUDIO"
 ```
 
-Copy the printed read token and `exit` the shell so the variables are gone. Then on each of tariognatha, tarmantria and taractias (a desktop file is only editable there):
+Copy the printed read token and studio token and `exit` the shell so the variables are gone. Then on each of tariognatha, tarmantria and taractias (a desktop file is only editable there):
 
 ```sh
 sops set secrets/$(hostname).yaml '["ntfy"]["read-token"]' '"<read token>"'
 ```
 
+On tariognatha also set `["ntfy"]["studio-token"]` to the studio token.
+
 Commit on each machine, and pull or rebase before committing on the next.
 
-To subscribe a phone (also needed when it is replaced), point the ntfy app at topic `server-upgrades` on `http://192.168.82.1:2586` (taragarmr's WireGuard address, `lib/ntfy.nix`; WireGuard must be on), log in as `krane` with the password kept above, and enable instant delivery. Check: on a server, `curl -H "Authorization: Bearer $(sudo cat /run/secrets/ntfy/publish-token)" -d test http://192.168.82.1:2586/server-upgrades` reaches the phone and the desktops; the same request on a desktop with `$(command cat /run/secrets/ntfy/read-token)` must be refused with HTTP 403.
+To subscribe a phone (also needed when it is replaced), point the ntfy app at the topics `server-upgrades` and `umbral-descent` on `http://192.168.82.1:2586` (taragarmr's WireGuard address, `lib/ntfy.nix`; WireGuard must be on), log in as `krane` with the password kept above, and enable instant delivery. Check: on a server, `curl -H "Authorization: Bearer $(sudo cat /run/secrets/ntfy/publish-token)" -d test http://192.168.82.1:2586/server-upgrades` reaches the phone and the desktops; the same request on a desktop with `$(command cat /run/secrets/ntfy/read-token)` must be refused with HTTP 403.
 
 The `server-upgrade` GitHub label is not created by `scripts/server-upgrade-report.sh`; create it once:
 
