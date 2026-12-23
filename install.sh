@@ -565,7 +565,7 @@ host_uses_cuda() {
         [ "$NEW_PROFILE" = nvidia-desktop ]
         return
     fi
-    grep -q 'gpu/nvidia-desktop' "$REPO_ROOT/hosts/$HOST/default.nix" 2>/dev/null
+    grep -qE 'gpu/(nvidia-desktop|cuda-cache)' "$REPO_ROOT/hosts/$HOST/default.nix" 2>/dev/null
 }
 
 host_dir() {
@@ -576,7 +576,7 @@ host_dir() {
     fi
 }
 
-# --option flags adding the CUDA cache substituter. flake.nix has no nixConfig, so only the CUDA host gets it here.
+# --option flags adding the CUDA cache substituter. flake.nix has no nixConfig, so only the CUDA hosts get it here.
 flake_config_opt() {
     if host_uses_cuda; then
         printf -- '--option extra-substituters https://cache.nixos-cuda.org --option extra-trusted-public-keys cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M='
@@ -2095,11 +2095,11 @@ self_test() {
         SELF_TEST_FAILURES=$((SELF_TEST_FAILURES + 1))
     fi
 
-    echo "== self-test: host_uses_cuda is true only for tariognatha ==" >&2
+    echo "== self-test: host_uses_cuda is true only for tariognatha and tarmantria ==" >&2
     local saved_host="$HOST" h cuda_ok=true
     for h in "${AVAILABLE_HOSTS[@]}"; do
         HOST="$h"
-        if [ "$h" = tariognatha ]; then
+        if [ "$h" = tariognatha ] || [ "$h" = tarmantria ]; then
             host_uses_cuda || { echo "FAIL: host_uses_cuda false for $h, expected true" >&2; cuda_ok=false; }
         else
             ! host_uses_cuda || { echo "FAIL: host_uses_cuda true for $h, expected false" >&2; cuda_ok=false; }
@@ -2107,7 +2107,7 @@ self_test() {
     done
     HOST="$saved_host"
     if $cuda_ok; then
-        echo "OK: host_uses_cuda true only for tariognatha" >&2
+        echo "OK: host_uses_cuda true only for tariognatha and tarmantria" >&2
     else
         SELF_TEST_FAILURES=$((SELF_TEST_FAILURES + 1))
     fi

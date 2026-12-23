@@ -10,7 +10,7 @@
       trusted-users = [ config.krane.user.name ];
 
       # nixos-raspberrypi cache: Pi kernels, firmware and images. The CUDA cache is in
-      # gpu/nvidia-desktop.nix.
+      # gpu/cuda-cache.nix.
       substituters = [
         "https://cache.nixos.org/"
         "https://nixos-raspberrypi.cachix.org"

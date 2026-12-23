@@ -40,7 +40,7 @@ On a live ISO this runs install mode:
 8. Hardware config: `nixos-generate-config --no-filesystems --root /mnt`, written to `hosts/<host>/hardware-configuration.nix`.
 9. PRIME bus IDs, `tarmantria` only: patches `krane.prime.intelBusId`/`nvidiaBusId` in `hosts/tarmantria/default.nix` from `lspci -D`.
 10. Local commit of the hardware config and PRIME changes: flakes only see git-tracked files.
-11. `nixos-install`. Slow: quickshell compiles from source. The CUDA cache is passed only for hosts that import `gpu/nvidia-desktop` (`tariognatha`). On failure it asks to retry, up to three attempts: nix resumes from the paths already copied.
+11. `nixos-install`. Slow: quickshell compiles from source. The CUDA cache is passed only for hosts that import `gpu/nvidia-desktop` (`tariognatha`) or `gpu/cuda-cache` (`tarmantria`). On failure it asks to retry, up to three attempts: nix resumes from the paths already copied.
 12. Copies this repo to `/mnt/home/<user>/.dotfiles`, where `<user>` is the host's `krane.user.name` (`krane` on the original hosts).
 13. Sets that user's password. Runs even under `--yes`.
 14. Offers to reboot.
@@ -203,11 +203,11 @@ Replace `<host>` with `tariognatha`, `tarmantria`, or `taractias`. Paths assume 
     swapon /mnt/swapfile
     ```
 
-6. Install. `flake.nix` has no `nixConfig`, so pass the CUDA cache explicitly, only on `tariognatha`, the one host with CUDA packages.
+6. Install. `flake.nix` has no `nixConfig`, so pass the CUDA cache explicitly, only on `tariognatha` and `tarmantria`, the hosts with CUDA packages.
 
     ```sh
-    nixos-install --flake "$PWD#<host>" --option extra-substituters https://cache.nixos-cuda.org --option extra-trusted-public-keys cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M=   # tariognatha
-    nixos-install --flake "$PWD#<host>"                                                                                                                                                             # tarmantria, taractias
+    nixos-install --flake "$PWD#<host>" --option extra-substituters https://cache.nixos-cuda.org --option extra-trusted-public-keys cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M=   # tariognatha, tarmantria
+    nixos-install --flake "$PWD#<host>"                                                                                                                                                             # taractias
     ```
 
     Remove the swapfile after, if you made one.

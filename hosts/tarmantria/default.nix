@@ -7,6 +7,7 @@
     ./gpu-mux.nix
     ./ec-wake.nix
     ../../modules/nixos/gpu/nvidia-prime.nix
+    ../../modules/nixos/gpu/cuda-cache.nix
     ../../modules/nixos/desktop/t7-win11.nix
   ];
 
