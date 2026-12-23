@@ -21,7 +21,7 @@ in
   # For building the Raspberry Pi servers' images (aarch64 steps that cannot be cross-built).
   boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
 
-  # tarkov, spt, stalker-gamma and heuristiclab are imported only on the hosts that use them.
+  # tarkov, spt, stalker-gamma, heuristiclab and blender are imported only on the hosts that use them.
   home-manager.users.${config.krane.user.name} = {
     imports = [
       ./display.nix
@@ -30,6 +30,7 @@ in
       ../../modules/home/desktop/spt.nix
       ../../modules/home/desktop/stalker-gamma.nix
       ../../modules/home/desktop/heuristiclab.nix
+      ../../modules/home/desktop/blender.nix
     ];
     # taragarmr's wg1 address, reached over wg0; the public port is closed.
     krane.spt.server = "https://192.168.83.1:6969";

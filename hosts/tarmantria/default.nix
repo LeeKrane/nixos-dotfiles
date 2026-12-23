@@ -21,7 +21,7 @@
 
   hardware.nvidia.dynamicBoost.enable = true;
 
-  # tarkov, spt, stalker-gamma and heuristiclab are imported only on the hosts that use them.
+  # tarkov, spt, stalker-gamma, heuristiclab and blender are imported only on the hosts that use them.
   home-manager.users.${config.krane.user.name} = {
     imports = [
       ./display.nix
@@ -29,6 +29,7 @@
       ../../modules/home/desktop/spt.nix
       ../../modules/home/desktop/stalker-gamma.nix
       ../../modules/home/desktop/heuristiclab.nix
+      ../../modules/home/desktop/blender.nix
     ];
     krane.tarkov.primeOffload = true;
     # taragarmr's wg1 address, reached over wg0; the public port is closed.

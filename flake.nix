@@ -49,6 +49,8 @@
 
     # No `nixpkgs.follows`: its modules aren't pinned to a nixpkgs revision.
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
+
+    nixpkgs-blender.url = "github:NixOS/nixpkgs/23bf3288d87fd6d46b0f2ef6e7050b770839f5d6";
   };
 
   # No flake-level nix config: nix prompts to accept it on every invocation, which hangs direnv.

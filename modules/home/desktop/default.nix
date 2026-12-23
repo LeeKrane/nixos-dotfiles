@@ -1,4 +1,4 @@
-# tarkov.nix, spt.nix, stalker-gamma.nix and heuristiclab.nix are imported per host only.
+# tarkov.nix, spt.nix, stalker-gamma.nix, heuristiclab.nix and blender.nix are imported per host only.
 { ... }:
 {
   imports = [

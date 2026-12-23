@@ -34,6 +34,7 @@
     ./teamclaude-quota-sync-hub.nix
     ./backup.nix
     ./backup-drive.nix
+    ./blender.nix
   ];
 
   system.stateVersion = "26.05";
