@@ -1,0 +1,753 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: krane <chris@krane.dev>
+Date: Mon, 28 Dec 2026 22:32:24 +0100
+Subject: [PATCH] agents: show accounts as a table with a Codex section
+
+---
+ .../ii/modules/ii/sidebarLeft/Agents.qml      |  87 +++------
+ .../ii/sidebarLeft/agents/AccountCells.qml    |  39 ++++
+ .../ii/sidebarLeft/agents/AccountRow.qml      | 120 ++++++++-----
+ .../ii/sidebarLeft/agents/AccountSection.qml  | 167 ++++++++++++++++++
+ .../ii/sidebarLeft/agents/UsageBar.qml        |  52 ------
+ .../ii/sidebarLeft/agents/UsageCell.qml       |  76 ++++++++
+ .../quickshell/ii/services/TeamClaude.qml     |  32 +++-
+ .../quickshell/ii/services/teamclaude.js      |  29 ++-
+ 8 files changed, 431 insertions(+), 171 deletions(-)
+ create mode 100644 dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountCells.qml
+ create mode 100644 dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountSection.qml
+ delete mode 100644 dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/UsageBar.qml
+ create mode 100644 dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/UsageCell.qml
+
+diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/Agents.qml b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/Agents.qml
+index 4bd41f56..43d6454e 100644
+--- a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/Agents.qml
++++ b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/Agents.qml
+@@ -12,7 +12,6 @@ Item {
+     objectName: "claudeAgentsTab"
+     property bool detached: false
+     property bool pinned: false
+-    property bool accountsOpen: true
+     property bool sessionsOpen: true
+     readonly property bool placeholderShown: !ClaudeAgents.available || (ClaudeAgents.loaded && ClaudeAgents.sessions.length === 0)
+     readonly property int needYouCount: ClaudeAgents.sessions.filter(s => ClaudeAgents.statusOf(s) === "waiting").length
+@@ -36,54 +35,6 @@ Item {
+             visible: TeamClaude.available
+             spacing: 4
+ 
+-            RowLayout {
+-                Layout.fillWidth: true
+-                spacing: 8
+-
+-                RippleButton {
+-                    implicitHeight: 28
+-                    horizontalPadding: 6
+-                    buttonRadius: Appearance.rounding.small
+-                    onClicked: root.accountsOpen = !root.accountsOpen
+-                    contentItem: RowLayout {
+-                        spacing: 4
+-                        MaterialSymbol {
+-                            text: root.accountsOpen ? "expand_more" : "chevron_right"
+-                            iconSize: Appearance.font.pixelSize.larger
+-                            color: Appearance.colors.colSubtext
+-                        }
+-                        StyledText {
+-                            color: Appearance.colors.colOnLayer1
+-                            text: Translation.tr("Accounts")
+-                        }
+-                    }
+-                }
+-
+-                Item { Layout.fillWidth: true }
+-
+-                Repeater {
+-                    model: [{ bucket: "unified5h", label: "5h" }, { bucket: "unified7d", label: "7d" }]
+-                    delegate: RowLayout {
+-                        id: thresholdRow
+-                        required property var modelData
+-                        visible: TeamClaude.accounts.length > 0
+-                        spacing: 4
+-                        StyledText {
+-                            font.pixelSize: Appearance.font.pixelSize.smaller
+-                            color: Appearance.colors.colSubtext
+-                            text: Translation.tr("%1 at").arg(thresholdRow.modelData.label)
+-                        }
+-                        Stepper {
+-                            value: TeamClaude.thresholdPercent(thresholdRow.modelData.bucket) + "%"
+-                            canDecrease: TeamClaude.canStep(thresholdRow.modelData.bucket, -1)
+-                            canIncrease: TeamClaude.canStep(thresholdRow.modelData.bucket, 1)
+-                            onDecrease: TeamClaude.stepThreshold(thresholdRow.modelData.bucket, -1)
+-                            onIncrease: TeamClaude.stepThreshold(thresholdRow.modelData.bucket, 1)
+-                        }
+-                    }
+-                }
+-            }
+-
+             StyledText {
+                 Layout.fillWidth: true
+                 visible: TeamClaude.error.length > 0 || TeamClaude.actionError.length > 0
+@@ -93,25 +44,31 @@ Item {
+                 text: TeamClaude.actionError.length > 0 ? TeamClaude.actionError : TeamClaude.error
+             }
+ 
+-            StyledListView {
+-                id: accountList
++            StyledFlickable {
+                 Layout.fillWidth: true
+                 Layout.preferredHeight: Math.min(contentHeight, root.height * 0.5)
+-                visible: root.accountsOpen && TeamClaude.accounts.length > 0
+-                spacing: 4
++                visible: TeamClaude.accounts.length > 0
+                 clip: true
+-                popin: false
+-                animateAppearance: false
+-                model: ScriptModel {
+-                    values: TeamClaude.accounts
+-                    objectProp: "rowKey"
+-                }
+-                delegate: AccountRow {
+-                    required property var modelData
+-                    required property int index
+-                    width: accountList.width
+-                    account: modelData
+-                    accounts: TeamClaude.accounts
++                contentHeight: sections.implicitHeight
++
++                ColumnLayout {
++                    id: sections
++                    width: parent.width
++                    spacing: 4
++
++                    AccountSection {
++                        Layout.fillWidth: true
++                        provider: "anthropic"
++                        title: "Claude"
++                        icon: "claude-code-symbolic.svg"
++                        iconColor: "#d97757"
++                    }
++                    AccountSection {
++                        Layout.fillWidth: true
++                        provider: "codex"
++                        title: "Codex"
++                        icon: "openai-symbolic.svg"
++                    }
+                 }
+             }
+         }
+diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountCells.qml b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountCells.qml
+new file mode 100644
+index 00000000..592c6aad
+--- /dev/null
++++ b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountCells.qml
+@@ -0,0 +1,39 @@
++import qs.services
++import qs.modules.common
++import qs.modules.common.widgets
++import QtQuick
++import QtQuick.Layouts
++
++ColumnLayout {
++    id: root
++    required property var account
++    readonly property bool signedOut: root.account.status === "error"
++    readonly property var buckets: TeamClaude.hasSession(root.account) ? ["unified5h", "unified7d"] : ["unified7d"]
++    readonly property bool hasData: root.buckets.some(b => TeamClaude.percentOf(root.account, b) !== null)
++    Layout.fillWidth: true
++    spacing: 2
++
++    function thresholdOf(bucket) {
++        return TeamClaude.providerOf(root.account) === "codex" ? -1 : TeamClaude.thresholdPercent(bucket) / 100;
++    }
++
++    StyledText {
++        Layout.fillWidth: true
++        visible: root.signedOut || !root.hasData
++        horizontalAlignment: Text.AlignRight
++        font.pixelSize: Appearance.font.pixelSize.smaller
++        color: root.signedOut ? Appearance.colors.colError : Appearance.colors.colSubtext
++        text: root.signedOut ? Translation.tr("sign in again") : Translation.tr("no data")
++    }
++    Repeater {
++        model: root.signedOut || !root.hasData ? [] : root.buckets
++        delegate: UsageCell {
++            required property string modelData
++            Layout.fillWidth: true
++            account: root.account
++            bucket: modelData
++            label: modelData === "unified5h" ? Translation.tr("5h") : Translation.tr("7d")
++            threshold: root.thresholdOf(modelData)
++        }
++    }
++}
+diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountRow.qml b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountRow.qml
+index 625ee129..5dcf8ce0 100644
+--- a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountRow.qml
++++ b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountRow.qml
+@@ -7,66 +7,88 @@ import QtQuick.Layouts
+ Rectangle {
+     id: root
+     required property var account
+-    required property var accounts
++    property bool open: false
++    signal toggled()
+ 
+-    readonly property bool isCurrent: root.account.name === TeamClaude.current
+-    readonly property string stateText: root.account.disabled ? Translation.tr("disabled")
+-        : root.account.cordoned ? Translation.tr("cordoned")
+-        : root.isCurrent ? Translation.tr("current")
+-        : Translation.tr("active")
++    readonly property bool isClaude: TeamClaude.providerOf(root.account) === "anthropic"
++    readonly property bool isCurrent: root.isClaude && root.account.name === TeamClaude.current
++    readonly property bool isOut: root.account.disabled || root.account.cordoned
+ 
+-    radius: Appearance.rounding.small
+-    color: root.isCurrent ? Qt.tint(Appearance.colors.colLayer2, Qt.alpha(Appearance.colors.colPrimary, 0.18)) : Appearance.colors.colLayer2
+-    border.width: root.isCurrent ? 2 : 0
+-    border.color: Appearance.colors.colPrimary
+-    implicitHeight: column.implicitHeight + 16
++    radius: Appearance.rounding.verysmall
++    color: root.isCurrent ? Qt.alpha(Appearance.colors.colPrimary, 0.14)
++        : root.open ? Qt.alpha(Appearance.colors.colOnLayer2, 0.05)
++        : "transparent"
++    implicitHeight: column.implicitHeight
+ 
+     ColumnLayout {
+         id: column
+-        anchors.fill: parent
+-        anchors.margins: 8
+-        spacing: 4
++        width: parent.width
++        spacing: 0
+ 
+-        RowLayout {
++        Item {
+             Layout.fillWidth: true
+-            spacing: 8
++            Layout.preferredHeight: Math.max(32, cells.implicitHeight + 8, nameColumn.implicitHeight + 4)
+ 
+-            StyledText {
+-                Layout.fillWidth: true
+-                elide: Text.ElideRight
+-                font.pixelSize: Appearance.font.pixelSize.normal
+-                color: Appearance.colors.colOnLayer2
+-                text: root.account.orgName ? `${root.account.name} · ${root.account.orgName}` : root.account.name
+-            }
+-            StyledText {
+-                font.pixelSize: Appearance.font.pixelSize.smaller
+-                color: root.account.disabled || root.account.cordoned ? Appearance.colors.colError : Appearance.colors.colPrimary
+-                text: root.stateText
++            RippleButton {
++                anchors.fill: parent
++                enabled: root.isClaude
++                buttonRadius: root.radius
++                colBackgroundHover: Qt.alpha(Appearance.colors.colOnLayer2, 0.05)
++                colRipple: Appearance.colors.colLayer2Active
++                onClicked: root.toggled()
++                StyledToolTip {
++                    text: [Translation.tr("Priority %1 (lower = preferred)").arg(root.account.priority), TeamClaude.usageOf(root.account)].filter(s => s.length > 0).join("\n")
++                }
+             }
+-        }
+ 
+-        UsageBar {
+-            Layout.fillWidth: true
+-            label: Translation.tr("Session")
+-            fraction: TeamClaude.fractionOf(root.account, "unified5h")
+-            detail: TeamClaude.detailOf(root.account, "unified5h") || Translation.tr("no data")
+-        }
+-        UsageBar {
+-            Layout.fillWidth: true
+-            label: Translation.tr("Weekly")
+-            fraction: TeamClaude.fractionOf(root.account, "unified7d")
+-            detail: TeamClaude.detailOf(root.account, "unified7d") || Translation.tr("no data")
+-        }
+-        StyledText {
+-            Layout.fillWidth: true
+-            elide: Text.ElideRight
+-            font.pixelSize: Appearance.font.pixelSize.smaller
+-            color: Appearance.colors.colSubtext
+-            text: TeamClaude.usageOf(root.account)
++            RowLayout {
++                anchors.fill: parent
++                anchors.leftMargin: 8
++                anchors.rightMargin: 8
++                spacing: 6
++
++                StyledText {
++                    Layout.preferredWidth: Math.max(14, implicitWidth)
++                    visible: root.isClaude
++                    opacity: root.open ? 0 : 1
++                    font.pixelSize: Appearance.font.pixelSize.smaller
++                    color: Appearance.colors.colSubtext
++                    text: String(root.account.priority)
++                }
++                ColumnLayout {
++                    id: nameColumn
++                    Layout.preferredWidth: root.isClaude ? 74 : 94
++                    Layout.maximumWidth: Layout.preferredWidth
++                    spacing: 0
++                    StyledText {
++                        Layout.fillWidth: true
++                        elide: Text.ElideRight
++                        opacity: root.isOut ? 0.5 : 1
++                        color: Appearance.colors.colOnLayer2
++                        text: root.account.name
++                    }
++                    StyledText {
++                        visible: root.isOut
++                        font.pixelSize: Appearance.font.pixelSize.smaller
++                        color: Appearance.colors.colError
++                        text: root.account.disabled ? Translation.tr("disabled") : Translation.tr("cordoned")
++                    }
++                }
++                AccountCells {
++                    id: cells
++                    opacity: root.isOut ? 0.5 : 1
++                    account: root.account
++                }
++            }
+         }
+ 
+         RowLayout {
+             Layout.fillWidth: true
++            Layout.leftMargin: 8
++            Layout.rightMargin: 8
++            Layout.topMargin: 6
++            Layout.bottomMargin: 6
++            visible: root.open && root.isClaude
+             spacing: 8
+ 
+             StyledText {
+@@ -90,6 +112,8 @@ Rectangle {
+                 implicitHeight: 28
+                 horizontalPadding: 10
+                 buttonRadius: Appearance.rounding.small
++                colBackground: Appearance.colors.colLayer3
++                colBackgroundHover: Appearance.colors.colLayer3Hover
+                 enabled: TeamClaude.canAct("switch", root.account) && !root.isCurrent && !root.account.disabled
+                 buttonText: Translation.tr("Switch")
+                 onClicked: TeamClaude.run("switch", root.account)
+@@ -105,6 +129,8 @@ Rectangle {
+                     anchors.fill: parent
+                     horizontalPadding: 10
+                     buttonRadius: Appearance.rounding.small
++                    colBackground: Appearance.colors.colLayer3
++                    colBackgroundHover: Appearance.colors.colLayer3Hover
+                     enabled: TeamClaude.canAct(cordonItem.verb, root.account)
+                     buttonText: root.account.cordoned ? Translation.tr("Uncordon") : Translation.tr("Cordon")
+                     onClicked: TeamClaude.run(cordonItem.verb, root.account)
+@@ -131,6 +157,8 @@ Rectangle {
+                     anchors.fill: parent
+                     horizontalPadding: 10
+                     buttonRadius: Appearance.rounding.small
++                    colBackground: Appearance.colors.colLayer3
++                    colBackgroundHover: Appearance.colors.colLayer3Hover
+                     enabled: TeamClaude.canAct(disableItem.verb, root.account)
+                     buttonText: root.account.disabled ? Translation.tr("Enable") : Translation.tr("Disable")
+                     onClicked: TeamClaude.run(disableItem.verb, root.account)
+diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountSection.qml b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountSection.qml
+new file mode 100644
+index 00000000..27135313
+--- /dev/null
++++ b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/AccountSection.qml
+@@ -0,0 +1,167 @@
++import qs.services
++import qs.modules.common
++import qs.modules.common.widgets
++import QtQuick
++import QtQuick.Layouts
++import Quickshell
++
++Rectangle {
++    id: root
++    required property string provider
++    required property string title
++    required property string icon
++    property color iconColor: Appearance.colors.colOnLayer2
++    property bool open: true
++    property bool thresholdsOpen: false
++    property string openKey
++
++    readonly property bool isClaude: root.provider === "anthropic"
++    readonly property var accounts: TeamClaude.accountsOf(root.provider)
++    readonly property var headerAccount: TeamClaude.headerAccount(root.provider) ?? ({})
++
++    visible: root.accounts.length > 0
++    radius: Appearance.rounding.small
++    color: Appearance.colors.colLayer2
++    implicitHeight: column.implicitHeight + 6
++
++    component ThresholdStepper: Stepper {
++        id: stepper
++        required property string bucket
++        value: TeamClaude.thresholdPercent(stepper.bucket) + "%"
++        canDecrease: TeamClaude.canStep(stepper.bucket, -1)
++        canIncrease: TeamClaude.canStep(stepper.bucket, 1)
++        onDecrease: TeamClaude.stepThreshold(stepper.bucket, -1)
++        onIncrease: TeamClaude.stepThreshold(stepper.bucket, 1)
++    }
++
++    ColumnLayout {
++        id: column
++        x: 3
++        y: 3
++        width: parent.width - 6
++        spacing: 4
++
++        Item {
++            Layout.fillWidth: true
++            Layout.preferredHeight: root.open ? 30 : 42
++
++            RippleButton {
++                anchors.fill: parent
++                buttonRadius: Appearance.rounding.verysmall
++                colBackgroundHover: Appearance.colors.colLayer2Hover
++                colRipple: Appearance.colors.colLayer2Active
++                onClicked: root.open = !root.open
++            }
++
++            RowLayout {
++                anchors.fill: parent
++                anchors.leftMargin: 8
++                anchors.rightMargin: 8
++                spacing: 6
++
++                CustomIcon {
++                    Layout.preferredWidth: 16
++                    Layout.preferredHeight: 16
++                    source: root.icon
++                    colorize: true
++                    color: root.iconColor
++                }
++                ColumnLayout {
++                    Layout.preferredWidth: root.open ? implicitWidth : 72
++                    Layout.maximumWidth: Layout.preferredWidth
++                    spacing: 0
++                    StyledText {
++                        color: Appearance.colors.colOnLayer2
++                        text: root.title
++                    }
++                    StyledText {
++                        Layout.fillWidth: true
++                        visible: !root.open
++                        elide: Text.ElideRight
++                        font.pixelSize: Appearance.font.pixelSize.smaller
++                        color: Appearance.colors.colSubtext
++                        text: root.headerAccount.name ?? ""
++                    }
++                }
++                RippleButton {
++                    Layout.preferredWidth: 24
++                    Layout.preferredHeight: 24
++                    visible: root.isClaude && root.open
++                    buttonRadius: height / 2
++                    onClicked: root.thresholdsOpen = !root.thresholdsOpen
++                    contentItem: MaterialSymbol {
++                        horizontalAlignment: Text.AlignHCenter
++                        verticalAlignment: Text.AlignVCenter
++                        text: "tune"
++                        iconSize: Appearance.font.pixelSize.normal
++                        color: root.thresholdsOpen ? Appearance.colors.colPrimary : Appearance.colors.colSubtext
++                    }
++                    StyledToolTip { text: Translation.tr("Switch thresholds") }
++                }
++                AccountCells {
++                    Layout.rightMargin: 24
++                    visible: !root.open
++                    account: root.headerAccount
++                }
++                Item {
++                    Layout.fillWidth: true
++                    visible: root.open
++                }
++            }
++
++            MaterialSymbol {
++                anchors.right: parent.right
++                anchors.rightMargin: 8
++                anchors.verticalCenter: parent.verticalCenter
++                text: root.open ? "expand_more" : "chevron_left"
++                iconSize: Appearance.font.pixelSize.larger
++                color: Appearance.colors.colSubtext
++            }
++        }
++
++        RowLayout {
++            Layout.fillWidth: true
++            Layout.leftMargin: 8
++            Layout.rightMargin: 8
++            Layout.preferredHeight: 28
++            visible: root.isClaude && root.open && root.thresholdsOpen
++            spacing: 6
++
++            StyledText {
++                Layout.preferredWidth: 94
++                elide: Text.ElideRight
++                font.pixelSize: Appearance.font.pixelSize.smaller
++                color: Appearance.colors.colSubtext
++                text: Translation.tr("Switch at")
++            }
++            StyledText {
++                font.pixelSize: Appearance.font.pixelSize.smaller
++                color: Appearance.colors.colSubtext
++                text: Translation.tr("5h")
++            }
++            ThresholdStepper { bucket: "unified5h" }
++            Item { Layout.fillWidth: true }
++            StyledText {
++                font.pixelSize: Appearance.font.pixelSize.smaller
++                color: Appearance.colors.colSubtext
++                text: Translation.tr("7d")
++            }
++            ThresholdStepper { bucket: "unified7d" }
++        }
++
++        Repeater {
++            model: ScriptModel {
++                values: root.accounts
++                objectProp: "rowKey"
++            }
++            delegate: AccountRow {
++                required property var modelData
++                Layout.fillWidth: true
++                visible: root.open
++                account: modelData
++                open: root.openKey === modelData.rowKey
++                onToggled: root.openKey = open ? "" : modelData.rowKey
++            }
++        }
++    }
++}
+diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/UsageBar.qml b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/UsageBar.qml
+deleted file mode 100644
+index 6e726aff..00000000
+--- a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/UsageBar.qml
++++ /dev/null
+@@ -1,52 +0,0 @@
+-import qs.modules.common
+-import qs.modules.common.widgets
+-import QtQuick
+-import QtQuick.Layouts
+-
+-RowLayout {
+-    id: root
+-    property string label
+-    property real fraction: -1
+-    property string detail
+-    readonly property real shown: Math.max(0, Math.min(1, root.fraction))
+-    spacing: 8
+-
+-    function colorAt(x) {
+-        return Qt.hsla((1 - x) * 0.36, 0.65, 0.5, 1);
+-    }
+-
+-    StyledText {
+-        Layout.preferredWidth: 52
+-        font.pixelSize: Appearance.font.pixelSize.smaller
+-        color: Appearance.colors.colSubtext
+-        text: root.label
+-    }
+-    Rectangle {
+-        id: track
+-        Layout.fillWidth: true
+-        Layout.preferredHeight: 8
+-        Layout.alignment: Qt.AlignVCenter
+-        radius: height / 2
+-        color: Appearance.colors.colLayer3
+-
+-        Rectangle {
+-            visible: root.fraction > 0
+-            width: Math.max(height, track.width * root.shown)
+-            height: track.height
+-            radius: height / 2
+-            gradient: Gradient {
+-                orientation: Gradient.Horizontal
+-                GradientStop { position: 0; color: root.colorAt(0) }
+-                GradientStop { position: 0.5; color: root.colorAt(root.shown / 2) }
+-                GradientStop { position: 1; color: root.colorAt(root.shown) }
+-            }
+-        }
+-    }
+-    StyledText {
+-        Layout.preferredWidth: 104
+-        horizontalAlignment: Text.AlignRight
+-        font.pixelSize: Appearance.font.pixelSize.smaller
+-        color: Appearance.colors.colOnLayer2
+-        text: root.detail
+-    }
+-}
+diff --git a/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/UsageCell.qml b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/UsageCell.qml
+new file mode 100644
+index 00000000..e6a14aa0
+--- /dev/null
++++ b/dots/.config/quickshell/ii/modules/ii/sidebarLeft/agents/UsageCell.qml
+@@ -0,0 +1,76 @@
++import qs.services
++import qs.modules.common
++import qs.modules.common.widgets
++import QtQuick
++import QtQuick.Layouts
++
++RowLayout {
++    id: root
++    required property var account
++    required property string bucket
++    required property string label
++    property real threshold: -1
++    readonly property var percent: TeamClaude.percentOf(root.account, root.bucket)
++    readonly property bool hasData: root.percent !== null
++    readonly property string level: TeamClaude.levelOf(root.account, root.bucket)
++    readonly property real shown: Math.max(0, Math.min(1, (root.percent ?? 0) / 100))
++    spacing: 6
++
++    function colorAt(x) {
++        return Qt.hsla((1 - x) * 0.36, 0.65, 0.5, 1);
++    }
++
++    StyledText {
++        Layout.preferredWidth: 14
++        font.pixelSize: Appearance.font.pixelSize.smaller
++        color: Appearance.colors.colSubtext
++        text: root.label
++    }
++    StyledText {
++        Layout.leftMargin: -4
++        Layout.preferredWidth: 31
++        horizontalAlignment: Text.AlignRight
++        font.pixelSize: Appearance.font.pixelSize.smaller
++        color: !root.hasData ? Appearance.colors.colSubtext
++            : root.level === "high" ? "#ff8a80"
++            : root.level === "warn" ? "#e8b04b"
++            : Appearance.colors.colOnLayer2
++        text: root.hasData ? root.percent + "%" : "–"
++    }
++    Rectangle {
++        id: track
++        Layout.fillWidth: true
++        Layout.preferredHeight: 4
++        radius: height / 2
++        color: Appearance.colors.colLayer3
++
++        Rectangle {
++            visible: root.shown > 0
++            width: Math.max(height, track.width * root.shown)
++            height: track.height
++            radius: height / 2
++            gradient: Gradient {
++                orientation: Gradient.Horizontal
++                GradientStop { position: 0; color: root.colorAt(0) }
++                GradientStop { position: 0.5; color: root.colorAt(root.shown / 2) }
++                GradientStop { position: 1; color: root.colorAt(root.shown) }
++            }
++        }
++        Rectangle {
++            visible: root.threshold >= 0
++            x: (track.width - width) * root.threshold
++            y: -2
++            width: 2
++            height: 8
++            radius: 1
++            color: Appearance.colors.colOnLayer2
++        }
++    }
++    StyledText {
++        Layout.preferredWidth: 47
++        horizontalAlignment: Text.AlignRight
++        font.pixelSize: Appearance.font.pixelSize.smaller
++        color: Appearance.colors.colSubtext
++        text: root.hasData ? TeamClaude.resetOf(root.account, root.bucket) : ""
++    }
++}
+diff --git a/dots/.config/quickshell/ii/services/TeamClaude.qml b/dots/.config/quickshell/ii/services/TeamClaude.qml
+index 0a4e4f66..7c71e239 100644
+--- a/dots/.config/quickshell/ii/services/TeamClaude.qml
++++ b/dots/.config/quickshell/ii/services/TeamClaude.qml
+@@ -23,7 +23,7 @@ Singleton {
+     property bool queued: false
+     property real actionDoneAt: 0
+     readonly property bool busy: actionProc.running || root.awaitingPoll
+-    readonly property string current: root.status?.currentAccount ?? ""
++    readonly property string current: TC.currentClaude(root.status)
+ 
+     readonly property string scriptPath: FileUtils.trimFileProtocol(`${Directories.scriptPath}/claude/teamclaude.sh`)
+ 
+@@ -86,14 +86,32 @@ Singleton {
+         return TC.thresholdPercent(root.status, bucket);
+     }
+ 
+-    function fractionOf(account, bucket) {
+-        const p = TC.bucketPercent(account, bucket);
+-        return p === null ? -1 : p / 100;
++    function providerOf(account) {
++        return TC.providerOf(account);
+     }
+ 
+-    function detailOf(account, bucket) {
+-        const p = TC.bucketPercent(account, bucket);
+-        return p === null ? "" : Translation.tr("%1% · resets %2").arg(p).arg(TC.resetIn(account, bucket, Date.now()));
++    function accountsOf(provider) {
++        return TC.accountsOf(root.accounts, provider);
++    }
++
++    function headerAccount(provider) {
++        return TC.headerAccount(root.accountsOf(provider), provider === "anthropic" ? root.current : "");
++    }
++
++    function hasSession(account) {
++        return TC.hasSession(account);
++    }
++
++    function percentOf(account, bucket) {
++        return TC.bucketPercent(account, bucket);
++    }
++
++    function levelOf(account, bucket) {
++        return TC.percentLevel(TC.bucketPercent(account, bucket));
++    }
++
++    function resetOf(account, bucket) {
++        return TC.resetIn(account, bucket, Date.now());
+     }
+ 
+     function usageOf(account) {
+diff --git a/dots/.config/quickshell/ii/services/teamclaude.js b/dots/.config/quickshell/ii/services/teamclaude.js
+index 502fd192..da00215e 100644
+--- a/dots/.config/quickshell/ii/services/teamclaude.js
++++ b/dots/.config/quickshell/ii/services/teamclaude.js
+@@ -6,9 +6,36 @@ function isUsable(a) {
+     return !a.disabled && !a.cordoned;
+ }
+ 
++function providerOf(account) {
++    return account.provider === "codex" ? "codex" : "anthropic";
++}
++
++function accountsOf(accounts, provider) {
++    return accounts.filter(function (a) { return providerOf(a) === provider; });
++}
++
++function hasSession(account) {
++    if (providerOf(account) === "anthropic") return true;
++    return bucketPercent(account, "unified5h") !== null && account.quota.planType !== "pro";
++}
++
++function percentLevel(percent) {
++    return percent >= 90 ? "high" : percent >= 75 ? "warn" : "normal";
++}
++
++function currentClaude(status) {
++    return status.currentAccounts && status.currentAccounts.anthropic || "";
++}
++
++function headerAccount(accounts, currentName) {
++    return accounts.find(function (a) { return a.name === currentName; }) || accounts[0] || null;
++}
++
+ function actionArgs(action, account, accounts, value) {
+     if ((action === "disable" || action === "cordon") && isUsable(account)
+-        && !accounts.some(function (o) { return !sameAccount(o, account) && isUsable(o); })) return null;
++        && !accounts.some(function (o) {
++            return !sameAccount(o, account) && isUsable(o) && providerOf(o) === providerOf(account);
++        })) return null;
+     const args = action === "priority" ? [action, account.name, String(value)] : [action, account.name];
+     const dup = accounts.filter(function (o) { return o.name === account.name; }).length > 1;
+     if (dup) args.push("--org", account.orgName);

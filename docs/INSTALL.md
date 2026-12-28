@@ -157,6 +157,14 @@ rsync -avh --info=progress2 old:~/.claude                ~/.claude
 rsync -avh --info=progress2 old:~/.config/teamclaude.json ~/.config/teamclaude.json  # seat tokens, else `teamclaude login` per seat
 ```
 
+To show a Codex account's usage in the Agents tab, run these with no Claude session open. The restart creates a new certificate, so relaunch any Claude session that was still running. Use the same account name on every host, and one that no Claude account has:
+
+```sh
+teamclaude login --codex --name codex
+teamclaude probe 300
+systemctl --user restart teamclaude
+```
+
 Fix permissions:
 
 ```sh

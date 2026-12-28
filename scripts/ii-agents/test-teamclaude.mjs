@@ -100,3 +100,45 @@ test("parseResult classifies exit code and payload", () => {
     assert.equal(e.kind, "error");
     assert.equal(e.message, "Cannot connect to localhost");
 });
+
+const codex = (extra = {}) => acc("codex", null, { provider: "codex", ...extra });
+
+test("accountsOf splits by provider and treats a missing provider as Claude", () => {
+    const a = acc("a", "O"), b = acc("b", "O", { provider: "anthropic" }), c = codex();
+    assert.deepEqual(plain(T.accountsOf([a, c, b], "anthropic")).map(x => x.name), ["a", "b"]);
+    assert.deepEqual(plain(T.accountsOf([a, c, b], "codex")).map(x => x.name), ["codex"]);
+});
+
+test("hasSession is always true for Claude and needs a reading on a non-Pro Codex plan", () => {
+    assert.equal(T.hasSession(acc("a", "O", { quota: { unified5h: null } })), true);
+    assert.equal(T.hasSession(codex({ quota: { unified5h: 0.35, planType: "plus" } })), true);
+    assert.equal(T.hasSession(codex({ quota: { unified5h: 0, planType: "plus" } })), true);
+    assert.equal(T.hasSession(codex({ quota: { unified5h: null, planType: "plus" } })), false);
+    assert.equal(T.hasSession(codex({ quota: { unified5h: 0.2, planType: "pro" } })), false);
+    assert.equal(T.hasSession(codex()), false);
+});
+
+test("percentLevel steps at 75 and 90", () => {
+    assert.deepEqual([null, 0, 74, 75, 89, 90, 130].map(p => T.percentLevel(p)),
+        ["normal", "normal", "normal", "warn", "warn", "high", "high"]);
+});
+
+test("currentClaude ignores a Codex current account", () => {
+    assert.equal(T.currentClaude({ currentAccount: "codex", currentAccounts: { anthropic: "a", codex: "codex" } }), "a");
+    assert.equal(T.currentClaude({ currentAccount: "codex", currentAccounts: { anthropic: null } }), "");
+    assert.equal(T.currentClaude({ currentAccount: "a" }), "");
+    assert.equal(T.currentClaude({}), "");
+});
+
+test("headerAccount falls back to the first account", () => {
+    const a = acc("a", "O"), b = acc("b", "O");
+    assert.equal(T.headerAccount([a, b], "b").name, "b");
+    assert.equal(T.headerAccount([a, b], "").name, "a");
+    assert.equal(T.headerAccount([], "a"), null);
+});
+
+test("actionArgs guards the last usable account per provider", () => {
+    const a = acc("a", "O"), b = acc("b", "O", { disabled: true }), c = codex();
+    assert.equal(T.actionArgs("disable", a, [a, b, c]), null);
+    assert.equal(T.actionArgs("cordon", a, [a, b, c]), null);
+});
