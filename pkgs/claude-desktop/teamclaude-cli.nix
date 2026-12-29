@@ -23,7 +23,7 @@ writeShellApplication {
       echo "claude-desktop: teamclaude's MITM CA $ca is missing" >&2
       exit 1
     fi
-    np="localhost,.localhost,127.0.0.1,::1,$(uname -n),cmem.krane.dev"
+    np="localhost,.localhost,127.0.0.1,::1,$(uname -n)"
     unset ANTHROPIC_BASE_URL
     export HTTPS_PROXY=http://127.0.0.1:3456 https_proxy=http://127.0.0.1:3456
     export NODE_EXTRA_CA_CERTS="$ca" NO_PROXY="$np" no_proxy="$np"

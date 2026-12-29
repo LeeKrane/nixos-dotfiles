@@ -29,17 +29,9 @@ let
     }
   '';
 
-  claudeMem = hostSecrets.hasSection "claude-mem-hub";
-  claudeMemUnits = map (n: "docker-claude-mem-hub${n}.service") [
-    "-postgres"
-    "-stub"
-    ""
-  ];
-
   prepare = pkgs.writeShellScript "taragarmr-backup-prepare" ''
     set -u
     ${systemctl} stop docker-couchdb.service || true
-    ${lib.optionalString claudeMem "${systemctl} stop ${toString claudeMemUnits} || true"}
 
     rm -rf ${stage}
     install -d -m 0700 ${stage}
@@ -67,7 +59,6 @@ let
   '';
   cleanup = pkgs.writeShellScript "taragarmr-backup-cleanup" ''
     ${systemctl} start docker-couchdb.service || true
-    ${lib.optionalString claudeMem "${systemctl} start ${toString claudeMemUnits} || true"}
     ${mcActive}
     if mc_active; then printf 'save-on\n' | timeout 5 tee "$mc_fifo" >/dev/null || true; fi
     rm -rf ${stage}
@@ -95,8 +86,7 @@ in
         "${home}/rust-server/carbon"
         "${home}/ark-server/ShooterGame/Saved"
         stage
-      ]
-      ++ lib.optionals claudeMem [ "/srv/claude-mem-hub" ];
+      ];
       exclude = [
         "${home}/spt-server/_download"
         "${home}/spt-server/smoketest.*"

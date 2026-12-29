@@ -3,7 +3,7 @@
   imports = [ ];
 
   # Claude Code plus what its hooks call (`rtk hook claude`, `codegraph prompt-hook`; node and bun
-  # for plugin hooks and the claude-mem worker/MCP server).
+  # for plugin hooks).
   home.packages = [
     pkgs.claude-code
     pkgs.rtk

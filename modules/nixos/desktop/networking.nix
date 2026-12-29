@@ -78,9 +78,6 @@ in
   };
 
   networking.hosts = lib.mkIf (config.sops.templates ? "wg0.conf") {
-    "192.168.82.1" = [
-      "taragarmr"
-      "cmem.krane.dev"
-    ];
+    "192.168.82.1" = [ "taragarmr" ];
   };
 }

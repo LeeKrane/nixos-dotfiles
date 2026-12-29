@@ -689,9 +689,8 @@ It runs ii's `scripts/claude/agents.sh` (`claude agents --json`, plus the pid
 chain up to the terminal and the transcript's mtime; transcript content is
 never read) every 3 s, backing off to 15 s when a run is slow, and only
 while the tab is visible, so a closed sidebar starts no `claude` process.
-Sessions whose process has no terminal window (SDK sessions such as the
-claude-mem observer, tmux, SSH, TTYs) are hidden and counted as
-"headless hidden".
+Sessions whose process has no terminal window (SDK sessions, tmux, SSH,
+TTYs) are hidden and counted as "headless hidden".
 
 To turn the tab off, use Settings, Interface, "Agents tab", or set
 `"sidebar": {"agents": {"enable": false}}` in

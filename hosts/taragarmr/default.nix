@@ -23,7 +23,6 @@
     ./caddy.nix
     ./ntfy.nix
     ./couchdb.nix
-    ./claude-mem.nix
     ./spt.nix
     ./mc-horror.nix
     ./homelab.nix
