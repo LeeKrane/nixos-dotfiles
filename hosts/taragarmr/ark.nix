@@ -40,7 +40,7 @@ let
       cd ${dataDir}/ShooterGame/Binaries/Linux
       darkhttpd ${dynamicDir} --addr 127.0.0.1 --port ${dynamicPort} --default-mimetype text/plain &
       exec steam-run ./ShooterGameServer \
-        "Ragnarok?listen?Port=7777?QueryPort=27015?RCONEnabled=True?RCONPort=27020?CustomDynamicConfigUrl=\"http://127.0.0.1:${dynamicPort}/dynamicconfig.ini\"?ServerAdminPassword=$(<${dataDir}/admin.pass)" \
+        "Fjordur?listen?Port=7777?QueryPort=27015?RCONEnabled=True?RCONPort=27020?CustomDynamicConfigUrl=\"http://127.0.0.1:${dynamicPort}/dynamicconfig.ini\"?ServerAdminPassword=$(<${dataDir}/admin.pass)" \
         -server -log -automanagedmods -NoBattlEye -UseDynamicConfig
     '';
   };
@@ -51,7 +51,7 @@ in
   ];
   home-manager.users.${user}.systemd.user.services.ark-server = {
     Unit = {
-      Description = "ARK: Survival Evolved dedicated server, Ragnarok, no BattlEye (UDP 7777)";
+      Description = "ARK: Survival Evolved dedicated server, Fjordur, no BattlEye (UDP 7777)";
       X-SwitchMethod = "keep-old";
     };
     Service = {
