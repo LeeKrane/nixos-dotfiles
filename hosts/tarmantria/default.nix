@@ -25,24 +25,13 @@
   home-manager.users.${config.krane.user.name} = {
     imports = [
       ./display.nix
-      ../../modules/home/desktop/tarkov.nix
-      ../../modules/home/desktop/spt.nix
       ../../modules/home/desktop/stalker-gamma.nix
       ../../modules/home/desktop/heuristiclab.nix
       ../../modules/home/desktop/blender.nix
     ];
-    krane.tarkov.primeOffload = true;
-    # taragarmr's wg1 address, reached over wg0; the public port is closed.
-    krane.spt.server = "https://192.168.83.1:6969";
-    krane.spt.cpus = "0-11";
   };
-
-  networking.hosts."192.168.83.1" = [ "spt-tarkov.krane.dev" ];
 
   # PCI bus IDs from `lspci | grep -E 'VGA|3D'`.
   krane.prime.intelBusId = "PCI:0:2:0"; # set by install.sh
   krane.prime.nvidiaBusId = "PCI:1:0:0"; # set by install.sh
-
-  # Fika raid host port (spt.nix); home-manager cannot open ports.
-  networking.firewall.allowedUDPPorts = [ 25565 ];
 }
