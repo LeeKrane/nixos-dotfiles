@@ -90,6 +90,16 @@
         ip = "192.168.83.6";
         publicKey = "6OgR9Y7P+9XYthg/a5U4fvDYTjQpmiuUwJPxcoag+wM=";
       };
+      # Eli
+      peer6 = {
+        ip = "192.168.83.7";
+        publicKey = "7qHAc1DJgNRNoRN/NA2Vrb7cqN1mv+LqX4gLc9k9XB4=";
+      };
+      # Kleber
+      peer7 = {
+        ip = "192.168.83.8";
+        publicKey = "e/ni3cuomuJuYYbCcBbVt38Zo90HYlfG/Njx7DVYdkk=";
+      };
     };
   };
 }
