@@ -40,7 +40,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
-      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       - name: lint
         run: scripts/lint.sh
       - name: check-secrets-encrypted tests
@@ -73,7 +73,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
-      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       - name: Compute host list
         id: hosts
         run: |
@@ -92,7 +92,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
-      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       - name: eval ${{ matrix.host }}
         run: nix eval --raw .#nixosConfigurations.${{ matrix.host }}.config.system.build.toplevel.drvPath
 
@@ -102,7 +102,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
-      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       # lua-syntax first: it realizes the applyPatches sources (IFD) that `flake check --no-build` cannot build on a fresh store.
       - name: lua-syntax
         run: nix build --no-link .#checks.x86_64-linux.lua-syntax
@@ -130,7 +130,7 @@ jobs:
               - 'flake.nix'
               - 'flake.lock'
               - 'overlays/**'
-      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         if: ${{ inputs.force-nvim || steps.filter.outputs.nvim == 'true' }}
       - name: nvim checks
         if: ${{ inputs.force-nvim || steps.filter.outputs.nvim == 'true' }}
@@ -165,7 +165,7 @@ jobs:
               - 'patches/**'
               - 'hosts/taragarmr/**'
               - '.github/workflows/check.yml'
-      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         if: ${{ inputs.force-server-pkgs || steps.filter.outputs.server-pkgs == 'true' }}
       - name: server packages
         if: ${{ inputs.force-server-pkgs || steps.filter.outputs.server-pkgs == 'true' }}
@@ -195,7 +195,7 @@ jobs:
               - 'overlays/**'
               - 'flake.nix'
               - '.github/workflows/check.yml'
-      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         if: ${{ inputs.force-desktop-pkgs || steps.filter.outputs.desktop-pkgs == 'true' }}
       - name: desktop packages
         if: ${{ inputs.force-desktop-pkgs || steps.filter.outputs.desktop-pkgs == 'true' }}
