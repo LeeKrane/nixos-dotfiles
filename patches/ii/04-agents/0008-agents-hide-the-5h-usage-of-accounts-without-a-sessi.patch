@@ -1,0 +1,22 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: krane <chris@krane.dev>
+Date: Sat, 2 Jan 2027 14:46:56 +0100
+Subject: [PATCH] agents: hide the 5h usage of accounts without a session
+ window
+
+---
+ dots/.config/quickshell/ii/services/teamclaude.js | 1 -
+ 1 file changed, 1 deletion(-)
+
+diff --git a/dots/.config/quickshell/ii/services/teamclaude.js b/dots/.config/quickshell/ii/services/teamclaude.js
+index da00215e..c4fb500b 100644
+--- a/dots/.config/quickshell/ii/services/teamclaude.js
++++ b/dots/.config/quickshell/ii/services/teamclaude.js
+@@ -15,7 +15,6 @@ function accountsOf(accounts, provider) {
+ }
+ 
+ function hasSession(account) {
+-    if (providerOf(account) === "anthropic") return true;
+     return bucketPercent(account, "unified5h") !== null && account.quota.planType !== "pro";
+ }
+ 

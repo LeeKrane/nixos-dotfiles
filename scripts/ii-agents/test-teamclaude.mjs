@@ -109,8 +109,11 @@ test("accountsOf splits by provider and treats a missing provider as Claude", ()
     assert.deepEqual(plain(T.accountsOf([a, c, b], "codex")).map(x => x.name), ["codex"]);
 });
 
-test("hasSession is always true for Claude and needs a reading on a non-Pro Codex plan", () => {
-    assert.equal(T.hasSession(acc("a", "O", { quota: { unified5h: null } })), true);
+test("hasSession needs a 5h reading and a non-Pro Codex plan", () => {
+    assert.equal(T.hasSession(acc("a", "O", { quota: { unified5h: 0 } })), true);
+    assert.equal(T.hasSession(acc("a", "O", { quota: { unified5h: null } })), false);
+    assert.equal(T.hasSession(acc("a", "O", { quota: { unified5h: null, sessionWindowStated: true } })), false);
+    assert.equal(T.hasSession(acc("a", "O")), false);
     assert.equal(T.hasSession(codex({ quota: { unified5h: 0.35, planType: "plus" } })), true);
     assert.equal(T.hasSession(codex({ quota: { unified5h: 0, planType: "plus" } })), true);
     assert.equal(T.hasSession(codex({ quota: { unified5h: null, planType: "plus" } })), false);
